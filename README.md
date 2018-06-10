@@ -22,7 +22,7 @@ To start fuzzing the dump\_video example theora decoder program on a new cloud V
       env | sed "s/\(.*\)/export \1/" | sed "s/=\(.*\)/='\1'/" > /tmp/env
       ```
       This command takes the environment that will successfully run the "real"
-      dump\_video binary (found in `./parse/theora/examples/.libs/dump\_video`),
+      dump\_video binary (found in `./parse/theora/examples/.libs/dump_video`),
       and turns it into an executable bash script that will set all of the
       necessary environment variables.
    4. Execute a dry run of the dump\_video bash script, giving it a valid TIR
