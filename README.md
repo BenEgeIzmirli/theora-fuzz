@@ -4,8 +4,8 @@ Everything you need to get started fuzzing Ogg Theora in a VM using AFL.
 ## Usage
 To start fuzzing the dump\_video example theora decoder program on a new cloud VM:
 1. Obtain the cloud VM, with as large a CPU/RAM ratio as possible.
-2. `tar cf /tmp/afl.tar afl`, then use the VM to scp this file over there
-3. `tar xf afl.tar`, then `cd` into it.
+2. `git clone` this directory
+3. `cd` into the `afl` subdirectory
 4. `sudo apt-get install libogg0 libogg-dev libogg-dbg autoconf afl libtool less`
 5. obtain and install https://github.com/BenEgeIzmirli/just_use_afl-gcc_already
 6. `./autogen.sh && make && make install && make check`
