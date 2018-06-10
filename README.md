@@ -7,7 +7,7 @@ To start fuzzing the dump\_video example theora decoder program on a new cloud V
 2. `tar cf /tmp/afl.tar afl`, then use the VM to scp this file over there
 3. `tar xf afl.tar`, then `cd` into it.
 4. `sudo apt-get install libogg0 libogg-dev libogg-dbg autoconf afl libtool less`
-5. obtain and install https://github.com/BenEgeIzmirli/just\_use\_afl-gcc\_already
+5. obtain and install https://github.com/BenEgeIzmirli/just_use_afl-gcc_already
 6. `./autogen.sh && make && make install && make check`
 7. This part is kind of tricky. They decided that all of their example apps need
    some horrible form of automated system that generates a bash script that sets
@@ -15,8 +15,8 @@ To start fuzzing the dump\_video example theora decoder program on a new cloud V
    fuzzing a bash script that forks into our executable is horrendously
    inefficient. So, we need to figure out what environment changes it does before
    forking.
-   1. Open up `./parse/theora/examples/dump\_video` for editing
-   2. Find the `func\_exec\_program\_core` function
+   1. Open up `./parse/theora/examples/dump_video` for editing
+   2. Find the `func_exec_program_core` function
    3. Right before the `exec` command, insert the following bash command:
       ```
       env | sed "s/\(.*\)/export \1/" | sed "s/=\(.*\)/='\1'/" > /tmp/env
@@ -40,25 +40,25 @@ To start fuzzing the dump\_video example theora decoder program on a new cloud V
       for this bash environment (as would be the case with just running
       `somevar=asdf`), but rather set for this shell and all subprocesses.
    6. Confirm that the compiled C executable now works, by running the "real"
-      executable `./parse/theora/examples/.libs/dump\_video` with a TIR file as
+      executable `./parse/theora/examples/.libs/dump_video` with a TIR file as
       input.
 8. Open a new `screen` instance. Within the instance, run the following command:
    ```
-      afl-fuzz -i testcase\_dir -o sync\_dir -M fuzzer01 -m 100MB \
-         ./parse/theora/examples/.libs/dump\_video @@
+      afl-fuzz -i testcase_dir -o sync_dir -M fuzzer01 -m 100MB \
+         ./parse/theora/examples/.libs/dump_video @@
    ```
    This will start the AFL master thread, as indicated by the `-M` flag. If you want
    to fuzz on different files, modify the files found in testcase\_dir as needed.
 9. Use ctrl-A ctrl-D to detach from the screen instance. Start a new screen. In
    this instance, run the following command:
    ```
-      for n in {2..N}; do afl-fuzz -i testcase\_dir -o sync\_dir -M fuzzer0$n \
-         -m 100MB ./parse/theora/examples/.libs/dump\_video @@ & :; done
+      for n in {2..N}; do afl-fuzz -i testcase_dir -o sync_dir -M fuzzer0$n \
+         -m 100MB ./parse/theora/examples/.libs/dump_video @@ & :; done
    ```
    Replace N with the number of CPUs you have. This will start N-1 AFL slave
    threads that will synchronize their findings with each other using sync\_dir.
    Use ctrl-A ctrl-D to detach from the screen instance.
-10. Wait for a hot sec, then use `afl-whatsup sync\_dir` to check up on the fuzzing
+10. Wait for a hot sec, then use `afl-whatsup sync_dir` to check up on the fuzzing
     progress. You can use the `screen -r` command to watch the AFL status screen.
 
 
