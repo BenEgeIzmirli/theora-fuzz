@@ -1,0 +1,197 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>LCOV - trace.lcov_info_final - lib/encinfo.c</title>
+  <link rel="stylesheet" type="text/css" href="../gcov.css">
+</head>
+
+<body>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="title">LCOV - code coverage report</td></tr>
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+
+    <tr>
+      <td width="100%">
+        <table cellpadding=1 border=0 width="100%">
+          <tr>
+            <td width="10%" class="headerItem">Current view:</td>
+            <td width="35%" class="headerValue"><a href="../index.html">top level</a> - <a href="index.html">lib</a> - encinfo.c<span style="font-size: 80%;"> (source / <a href="encinfo.c.func-sort-c.html">functions</a>)</span></td>
+            <td width="5%"></td>
+            <td width="15%"></td>
+            <td width="10%" class="headerCovTableHead">Hit</td>
+            <td width="10%" class="headerCovTableHead">Total</td>
+            <td width="15%" class="headerCovTableHead">Coverage</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Test:</td>
+            <td class="headerValue">trace.lcov_info_final</td>
+            <td></td>
+            <td class="headerItem">Lines:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">57</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Date:</td>
+            <td class="headerValue">2018-06-19 06:09:25</td>
+            <td></td>
+            <td class="headerItem">Functions:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">1</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr><td><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+  </table>
+
+  <table cellpadding=0 cellspacing=0 border=0>
+    <tr>
+      <td><br></td>
+    </tr>
+    <tr>
+      <td>
+<pre class="sourceHeading">          Line data    Source code</pre>
+<pre class="source">
+<a name="1"><span class="lineNum">       1 </span>            : #include &lt;stdlib.h&gt;</a>
+<span class="lineNum">       2 </span>            : #include &lt;string.h&gt;
+<span class="lineNum">       3 </span>            : #include &quot;state.h&quot;
+<span class="lineNum">       4 </span>            : #include &quot;enquant.h&quot;
+<span class="lineNum">       5 </span>            : #include &quot;huffenc.h&quot;
+<span class="lineNum">       6 </span>            : 
+<span class="lineNum">       7 </span>            : 
+<span class="lineNum">       8 </span>            : 
+<span class="lineNum">       9 </span>            : /*Packs a series of octets from a given byte array into the pack buffer.
+<span class="lineNum">      10 </span>            :   _opb: The pack buffer to store the octets in.
+<span class="lineNum">      11 </span>            :   _buf: The byte array containing the bytes to pack.
+<span class="lineNum">      12 </span>            :   _len: The number of octets to pack.*/
+<span class="lineNum">      13 </span>            : static void oc_pack_octets(oggpack_buffer *_opb,const char *_buf,int _len){
+<span class="lineNum">      14 </span>            :   int i;
+<span class="lineNum">      15 </span><span class="lineNoCov">          0 :   for(i=0;i&lt;_len;i++)oggpackB_write(_opb,_buf[i],8);</span>
+<span class="lineNum">      16 </span>            : }
+<span class="lineNum">      17 </span>            : 
+<a name="18"><span class="lineNum">      18 </span>            : </a>
+<span class="lineNum">      19 </span>            : 
+<span class="lineNum">      20 </span><span class="lineNoCov">          0 : int oc_state_flushheader(oc_theora_state *_state,int *_packet_state,</span>
+<span class="lineNum">      21 </span>            :  oggpack_buffer *_opb,const th_quant_info *_qinfo,
+<span class="lineNum">      22 </span>            :  const th_huff_code _codes[TH_NHUFFMAN_TABLES][TH_NDCT_TOKENS],
+<span class="lineNum">      23 </span>            :  const char *_vendor,th_comment *_tc,ogg_packet *_op){
+<span class="lineNum">      24 </span>            :   unsigned char *packet;
+<span class="lineNum">      25 </span>            :   int            b_o_s;
+<span class="lineNum">      26 </span><span class="lineNoCov">          0 :   if(_op==NULL)return TH_EFAULT;</span>
+<span class="lineNum">      27 </span><span class="lineNoCov">          0 :   switch(*_packet_state){</span>
+<span class="lineNum">      28 </span>            :     /*Codec info header.*/
+<span class="lineNum">      29 </span>            :     case OC_PACKET_INFO_HDR:{
+<span class="lineNum">      30 </span><span class="lineNoCov">          0 :       if(_state==NULL)return TH_EFAULT;</span>
+<span class="lineNum">      31 </span><span class="lineNoCov">          0 :       oggpackB_reset(_opb);</span>
+<span class="lineNum">      32 </span>            :       /*Mark this packet as the info header.*/
+<span class="lineNum">      33 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,0x80,8);</span>
+<span class="lineNum">      34 </span>            :       /*Write the codec string.*/
+<span class="lineNum">      35 </span><span class="lineNoCov">          0 :       oc_pack_octets(_opb,&quot;theora&quot;,6);</span>
+<span class="lineNum">      36 </span>            :       /*Write the codec bitstream version.*/
+<span class="lineNum">      37 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,TH_VERSION_MAJOR,8);</span>
+<span class="lineNum">      38 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,TH_VERSION_MINOR,8);</span>
+<span class="lineNum">      39 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,TH_VERSION_SUB,8);</span>
+<span class="lineNum">      40 </span>            :       /*Describe the encoded frame.*/
+<span class="lineNum">      41 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.frame_width&gt;&gt;4,16);</span>
+<span class="lineNum">      42 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.frame_height&gt;&gt;4,16);</span>
+<span class="lineNum">      43 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.pic_width,24);</span>
+<span class="lineNum">      44 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.pic_height,24);</span>
+<span class="lineNum">      45 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.pic_x,8);</span>
+<span class="lineNum">      46 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.pic_y,8);</span>
+<span class="lineNum">      47 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.fps_numerator,32);</span>
+<span class="lineNum">      48 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.fps_denominator,32);</span>
+<span class="lineNum">      49 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.aspect_numerator,24);</span>
+<span class="lineNum">      50 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.aspect_denominator,24);</span>
+<span class="lineNum">      51 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.colorspace,8);</span>
+<span class="lineNum">      52 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.target_bitrate,24);</span>
+<span class="lineNum">      53 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.quality,6);</span>
+<span class="lineNum">      54 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.keyframe_granule_shift,5);</span>
+<span class="lineNum">      55 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,_state-&gt;info.pixel_fmt,2);</span>
+<span class="lineNum">      56 </span>            :       /*Spare configuration bits.*/
+<span class="lineNum">      57 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,0,3);</span>
+<span class="lineNum">      58 </span><span class="lineNoCov">          0 :       b_o_s=1;</span>
+<span class="lineNum">      59 </span><span class="lineNoCov">          0 :     }break;</span>
+<span class="lineNum">      60 </span>            :     /*Comment header.*/
+<span class="lineNum">      61 </span>            :     case OC_PACKET_COMMENT_HDR:{
+<span class="lineNum">      62 </span>            :       int vendor_len;
+<span class="lineNum">      63 </span>            :       int i;
+<span class="lineNum">      64 </span><span class="lineNoCov">          0 :       if(_tc==NULL)return TH_EFAULT;</span>
+<span class="lineNum">      65 </span><span class="lineNoCov">          0 :       vendor_len=strlen(_vendor);</span>
+<span class="lineNum">      66 </span><span class="lineNoCov">          0 :       oggpackB_reset(_opb);</span>
+<span class="lineNum">      67 </span>            :       /*Mark this packet as the comment header.*/
+<span class="lineNum">      68 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,0x81,8);</span>
+<span class="lineNum">      69 </span>            :       /*Write the codec string.*/
+<span class="lineNum">      70 </span><span class="lineNoCov">          0 :       oc_pack_octets(_opb,&quot;theora&quot;,6);</span>
+<span class="lineNum">      71 </span>            :       /*Write the vendor string.*/
+<span class="lineNum">      72 </span><span class="lineNoCov">          0 :       oggpack_write(_opb,vendor_len,32);</span>
+<span class="lineNum">      73 </span><span class="lineNoCov">          0 :       oc_pack_octets(_opb,_vendor,vendor_len);</span>
+<span class="lineNum">      74 </span><span class="lineNoCov">          0 :       oggpack_write(_opb,_tc-&gt;comments,32);</span>
+<span class="lineNum">      75 </span><span class="lineNoCov">          0 :       for(i=0;i&lt;_tc-&gt;comments;i++){</span>
+<span class="lineNum">      76 </span><span class="lineNoCov">          0 :         if(_tc-&gt;user_comments[i]!=NULL){</span>
+<span class="lineNum">      77 </span><span class="lineNoCov">          0 :           oggpack_write(_opb,_tc-&gt;comment_lengths[i],32);</span>
+<span class="lineNum">      78 </span><span class="lineNoCov">          0 :           oc_pack_octets(_opb,_tc-&gt;user_comments[i],_tc-&gt;comment_lengths[i]);</span>
+<span class="lineNum">      79 </span>            :         }
+<span class="lineNum">      80 </span><span class="lineNoCov">          0 :         else oggpack_write(_opb,0,32);</span>
+<span class="lineNum">      81 </span>            :       }
+<span class="lineNum">      82 </span>            :       b_o_s=0;
+<span class="lineNum">      83 </span>            :     }break;
+<span class="lineNum">      84 </span>            :     /*Codec setup header.*/
+<span class="lineNum">      85 </span>            :     case OC_PACKET_SETUP_HDR:{
+<span class="lineNum">      86 </span>            :       int ret;
+<span class="lineNum">      87 </span><span class="lineNoCov">          0 :       oggpackB_reset(_opb);</span>
+<span class="lineNum">      88 </span>            :       /*Mark this packet as the setup header.*/
+<span class="lineNum">      89 </span><span class="lineNoCov">          0 :       oggpackB_write(_opb,0x82,8);</span>
+<span class="lineNum">      90 </span>            :       /*Write the codec string.*/
+<span class="lineNum">      91 </span><span class="lineNoCov">          0 :       oc_pack_octets(_opb,&quot;theora&quot;,6);</span>
+<span class="lineNum">      92 </span>            :       /*Write the quantizer tables.*/
+<span class="lineNum">      93 </span><span class="lineNoCov">          0 :       oc_quant_params_pack(_opb,_qinfo);</span>
+<span class="lineNum">      94 </span>            :       /*Write the huffman codes.*/
+<span class="lineNum">      95 </span><span class="lineNoCov">          0 :       ret=oc_huff_codes_pack(_opb,_codes);</span>
+<span class="lineNum">      96 </span>            :       /*This should never happen, because we validate the tables when they
+<span class="lineNum">      97 </span>            :          are set.
+<span class="lineNum">      98 </span>            :         If you see, it's a good chance memory is being corrupted.*/
+<span class="lineNum">      99 </span><span class="lineNoCov">          0 :       if(ret&lt;0)return ret;</span>
+<span class="lineNum">     100 </span>            :       b_o_s=0;
+<span class="lineNum">     101 </span>            :     }break;
+<span class="lineNum">     102 </span>            :     /*No more headers to emit.*/
+<span class="lineNum">     103 </span>            :     default:return 0;
+<span class="lineNum">     104 </span>            :   }
+<span class="lineNum">     105 </span>            :   /*This is kind of fugly: we hand the user a buffer which they do not own.
+<span class="lineNum">     106 </span>            :     We will overwrite it when the next packet is output, so the user better be
+<span class="lineNum">     107 </span>            :      done with it by then.
+<span class="lineNum">     108 </span>            :     Vorbis is little better: it hands back buffers that it will free the next
+<span class="lineNum">     109 </span>            :      time the headers are requested, or when the encoder is cleared.
+<span class="lineNum">     110 </span>            :     Hopefully libogg2 will make this much cleaner.*/
+<span class="lineNum">     111 </span><span class="lineNoCov">          0 :   packet=oggpackB_get_buffer(_opb);</span>
+<span class="lineNum">     112 </span>            :   /*If there's no packet, malloc failed while writing.*/
+<span class="lineNum">     113 </span><span class="lineNoCov">          0 :   if(packet==NULL)return TH_EFAULT;</span>
+<span class="lineNum">     114 </span><span class="lineNoCov">          0 :   _op-&gt;packet=packet;</span>
+<span class="lineNum">     115 </span><span class="lineNoCov">          0 :   _op-&gt;bytes=oggpackB_bytes(_opb);</span>
+<span class="lineNum">     116 </span><span class="lineNoCov">          0 :   _op-&gt;b_o_s=b_o_s;</span>
+<span class="lineNum">     117 </span><span class="lineNoCov">          0 :   _op-&gt;e_o_s=0;</span>
+<span class="lineNum">     118 </span><span class="lineNoCov">          0 :   _op-&gt;granulepos=0;</span>
+<span class="lineNum">     119 </span><span class="lineNoCov">          0 :   _op-&gt;packetno=*_packet_state+3;</span>
+<span class="lineNum">     120 </span><span class="lineNoCov">          0 :   return ++(*_packet_state)+3;</span>
+<span class="lineNum">     121 </span>            : }
+</pre>
+      </td>
+    </tr>
+  </table>
+  <br>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+    <tr><td class="versionInfo">Generated by: <a href="http://ltp.sourceforge.net/coverage/lcov.php" target="_parent">LCOV version 1.13</a></td></tr>
+  </table>
+  <br>
+
+</body>
+</html>

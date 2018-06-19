@@ -1,0 +1,156 @@
+# All functions / lines in this file were executed by at
+# least one AFL test case. See the cov/id-delta-cov file
+# for more information.
+File: /home/benegegalaxy/afl/parse/theora/lib/fdct.c
+File: /home/benegegalaxy/afl/parse/theora/tests/comment.c
+File: /home/benegegalaxy/afl/parse/theora/lib/encinfo.c
+File: /home/benegegalaxy/afl/parse/theora/lib/idct.c
+File: /home/benegegalaxy/afl/parse/theora/lib/mcenc.c
+File: /home/benegegalaxy/afl/parse/theora/tests/noop.c
+File: /home/benegegalaxy/afl/parse/theora/lib/mathops.c
+File: /home/benegegalaxy/afl/parse/theora/lib/decapiwrapper.c
+File: /home/benegegalaxy/afl/parse/theora/lib/internal.c
+    function: oc_aligned_free()
+    function: oc_aligned_malloc()
+    function: oc_ilog()
+    function: oc_ycbcr_buffer_flip()
+File: /home/benegegalaxy/afl/parse/theora/examples/libtheora_info.c
+File: /home/benegegalaxy/afl/parse/theora/lib/huffdec.c
+    function: oc_huff_subtree_tokens()
+    function: oc_huff_token_decode_c()
+    function: oc_huff_tree_collapse()
+    function: oc_huff_tree_collapse_depth()
+    function: oc_huff_tree_size()
+    function: oc_huff_tree_unpack()
+    function: oc_huff_trees_clear()
+    function: oc_huff_trees_copy()
+    function: oc_huff_trees_unpack()
+File: /home/benegegalaxy/afl/parse/theora/lib/encfrag.c
+File: /home/benegegalaxy/afl/parse/theora/examples/tir_to_ogv.c
+    function: tir_to_ogv()
+File: /home/benegegalaxy/afl/parse/theora/examples/tools.c
+    function: ftos()
+    function: get_flen()
+    function: get_frame_lens()
+    function: get_str_indices()
+    function: gimme_page()
+    function: my_ogg_page_checksum_set()
+File: /home/benegegalaxy/afl/parse/theora/lib/info.c
+    function: th_comment_clear()
+    function: th_comment_init()
+    function: th_info_clear()
+    function: th_info_init()
+File: /home/benegegalaxy/afl/parse/theora/tests/granulepos.c
+File: /home/benegegalaxy/afl/parse/theora/tests/granulepos_theora.c
+File: /home/benegegalaxy/afl/parse/theora/lib/bitpack.c
+    function: oc_pack_bytes_left()
+    function: oc_pack_read1_c()
+    function: oc_pack_read_c()
+    function: oc_pack_readinit()
+    function: oc_pack_refill()
+File: /home/benegegalaxy/afl/parse/theora/lib/fragment.c
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/x86cpu.c
+    function: oc_cpu_flags_get()
+    function: oc_parse_intel_flags()
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/x86enc.c
+File: /home/benegegalaxy/afl/parse/theora/examples/dump_video.c
+    function: buffer_data()
+    function: dump_comments()
+    function: main()
+    function: open_video()
+    function: stripe_decoded()
+    function: video_write()
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/sse2idct.c
+    function: oc_idct8x8_10_sse2()
+    function: oc_idct8x8_slow_sse2()
+    function: oc_idct8x8_sse2()
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/mmxfrag.c
+    function: oc_frag_copy_list_mmx()
+    function: oc_frag_recon_inter2_mmx()
+    function: oc_frag_recon_inter_mmx()
+    function: oc_frag_recon_intra_mmx()
+    function: oc_restore_fpu_mmx()
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/sse2encfrag.c
+File: /home/benegegalaxy/afl/parse/theora/lib/encode.c
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/mmxidct.c
+File: /home/benegegalaxy/afl/parse/theora/lib/state.c
+    function: oc_mb_create_mapping()
+    function: oc_mb_fill_cmapping00()
+    function: oc_mb_fill_cmapping10()
+    function: oc_mb_fill_cmapping11()
+    function: oc_sb_create_plane_mapping()
+    function: oc_set_chroma_mvs00()
+    function: oc_set_chroma_mvs10()
+    function: oc_set_chroma_mvs11()
+    function: oc_state_accel_init_c()
+    function: oc_state_border_init()
+    function: oc_state_borders_fill_caps()
+    function: oc_state_borders_fill_rows()
+    function: oc_state_clear()
+    function: oc_state_frarray_clear()
+    function: oc_state_frarray_init()
+    function: oc_state_get_mv_offsets()
+    function: oc_state_init()
+    function: oc_state_ref_bufs_init()
+    function: th_granule_frame()
+    function: th_granule_time()
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/mmxfdct.c
+File: /home/benegegalaxy/afl/parse/theora/lib/huffenc.c
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/sse2fdct.c
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/mmxstate.c
+    function: oc_loop_filter_init_mmxext()
+    function: oc_state_frag_recon_mmx()
+    function: oc_state_loop_filter_frag_rows_mmxext()
+File: /home/benegegalaxy/afl/parse/theora/lib/decode.c
+    function: oc_dec_ac_coeff_unpack()
+    function: oc_dec_accel_init_c()
+    function: oc_dec_block_qis_unpack()
+    function: oc_dec_clear()
+    function: oc_dec_coded_flags_unpack()
+    function: oc_dec_coded_sb_flags_unpack()
+    function: oc_dec_dc_coeff_unpack()
+    function: oc_dec_dc_unpredict_mcu_plane_c()
+    function: oc_dec_frags_recon_mcu_plane()
+    function: oc_dec_frame_header_unpack()
+    function: oc_dec_init()
+    function: oc_dec_init_dummy_frame()
+    function: oc_dec_mark_all_intra()
+    function: oc_dec_mb_modes_unpack()
+    function: oc_dec_mv_unpack_and_frag_modes_fill()
+    function: oc_dec_partial_sb_flags_unpack()
+    function: oc_dec_pipeline_init()
+    function: oc_dec_postprocess_init()
+    function: oc_dec_residual_tokens_unpack()
+    function: oc_mv_unpack()
+    function: oc_sb_run_unpack()
+    function: th_decode_alloc()
+    function: th_decode_ctl()
+    function: th_decode_free()
+    function: th_decode_packetin()
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/x86state.c
+    function: oc_state_accel_init_x86()
+File: /home/benegegalaxy/afl/parse/theora/examples/dump_psnr.c
+File: /home/benegegalaxy/afl/parse/theora/tests/comment_theora.c
+File: /home/benegegalaxy/afl/parse/theora/lib/encapiwrapper.c
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/mmxencfrag.c
+File: /home/benegegalaxy/afl/parse/theora/lib/analyze.c
+File: /home/benegegalaxy/afl/parse/theora/lib/tokenize.c
+File: /home/benegegalaxy/afl/parse/theora/lib/quant.c
+    function: oc_dequant_tables_init()
+File: /home/benegegalaxy/afl/parse/theora/lib/enquant.c
+File: /home/benegegalaxy/afl/parse/theora/doc/spec/vp3huff.c
+File: /home/benegegalaxy/afl/parse/theora/lib/decinfo.c
+    function: oc_comment_unpack()
+    function: oc_dec_headerin.isra.0()
+    function: oc_info_unpack()
+    function: oc_setup_unpack()
+    function: oc_unpack_length()
+    function: th_decode_headerin()
+    function: th_setup_free()
+File: /home/benegegalaxy/afl/parse/theora/lib/dequant.c
+    function: oc_quant_params_clear()
+    function: oc_quant_params_unpack()
+File: /home/benegegalaxy/afl/parse/theora/lib/apiwrapper.c
+File: /home/benegegalaxy/afl/parse/theora/lib/rate.c
+File: /home/benegegalaxy/afl/parse/theora/tests/noop_theora.c
+File: /home/benegegalaxy/afl/parse/theora/lib/x86/x86enquant.c

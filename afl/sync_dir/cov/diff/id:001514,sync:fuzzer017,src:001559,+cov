@@ -1,0 +1,4 @@
+diff id:001513,sync:fuzzer019,src:001692 -> id:001514,sync:fuzzer017,src:001559,+cov
+Src file: /home/benegegalaxy/afl/parse/theora/lib/decode.c
+  New 'line' coverage: 947
+  New 'line' coverage: 948

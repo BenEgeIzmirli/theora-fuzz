@@ -1,0 +1,390 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>LCOV - trace.lcov_info_final - lib/mathops.c</title>
+  <link rel="stylesheet" type="text/css" href="../gcov.css">
+</head>
+
+<body>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="title">LCOV - code coverage report</td></tr>
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+
+    <tr>
+      <td width="100%">
+        <table cellpadding=1 border=0 width="100%">
+          <tr>
+            <td width="10%" class="headerItem">Current view:</td>
+            <td width="35%" class="headerValue"><a href="../index.html">top level</a> - <a href="index.html">lib</a> - mathops.c<span style="font-size: 80%;"> (source / <a href="mathops.c.func-sort-c.html">functions</a>)</span></td>
+            <td width="5%"></td>
+            <td width="15%"></td>
+            <td width="10%" class="headerCovTableHead">Hit</td>
+            <td width="10%" class="headerCovTableHead">Total</td>
+            <td width="15%" class="headerCovTableHead">Coverage</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Test:</td>
+            <td class="headerValue">trace.lcov_info_final</td>
+            <td></td>
+            <td class="headerItem">Lines:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">94</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Date:</td>
+            <td class="headerValue">2018-06-19 06:09:25</td>
+            <td></td>
+            <td class="headerItem">Functions:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">6</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr><td><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+  </table>
+
+  <table cellpadding=0 cellspacing=0 border=0>
+    <tr>
+      <td><br></td>
+    </tr>
+    <tr>
+      <td>
+<pre class="sourceHeading">          Line data    Source code</pre>
+<pre class="source">
+<a name="1"><span class="lineNum">       1 </span>            : #include &quot;internal.h&quot;</a>
+<span class="lineNum">       2 </span>            : #include &quot;mathops.h&quot;
+<span class="lineNum">       3 </span>            : 
+<span class="lineNum">       4 </span>            : /*The fastest fallback strategy for platforms with fast multiplication appears
+<span class="lineNum">       5 </span>            :    to be based on de Bruijn sequences~\cite{LP98}.
+<span class="lineNum">       6 </span>            :   Define OC_ILOG_NODEBRUIJN to use a simpler fallback on platforms where
+<span class="lineNum">       7 </span>            :    multiplication or table lookups are too expensive.
+<span class="lineNum">       8 </span>            : 
+<span class="lineNum">       9 </span>            :   @UNPUBLISHED{LP98,
+<span class="lineNum">      10 </span>            :     author=&quot;Charles E. Leiserson and Harald Prokop&quot;,
+<span class="lineNum">      11 </span>            :     title=&quot;Using de {Bruijn} Sequences to Index a 1 in a Computer Word&quot;,
+<span class="lineNum">      12 </span>            :     month=Jun,
+<span class="lineNum">      13 </span>            :     year=1998,
+<span class="lineNum">      14 </span>            :     note=&quot;\url{http://supertech.csail.mit.edu/papers/debruijn.pdf}&quot;
+<span class="lineNum">      15 </span>            :   }*/
+<span class="lineNum">      16 </span>            : #if !defined(OC_ILOG_NODEBRUIJN)&amp;&amp;!defined(OC_CLZ32)
+<span class="lineNum">      17 </span>            : static const unsigned char OC_DEBRUIJN_IDX32[32]={
+<span class="lineNum">      18 </span>            :    0, 1,28, 2,29,14,24, 3,30,22,20,15,25,17, 4, 8,
+<span class="lineNum">      19 </span>            :   31,27,13,23,21,19,16, 7,26,12,18, 6,11, 5,10, 9
+<span class="lineNum">      20 </span>            : };
+<a name="21"><span class="lineNum">      21 </span>            : #endif</a>
+<span class="lineNum">      22 </span>            : 
+<span class="lineNum">      23 </span><span class="lineNoCov">          0 : int oc_ilog32(ogg_uint32_t _v){</span>
+<span class="lineNum">      24 </span>            : #if defined(OC_CLZ32)
+<span class="lineNum">      25 </span><span class="lineNoCov">          0 :   return OC_CLZ32_OFFS-OC_CLZ32(_v)&amp;-!!_v;</span>
+<span class="lineNum">      26 </span>            : #else
+<span class="lineNum">      27 </span>            : /*On a Pentium M, this branchless version tested as the fastest version without
+<span class="lineNum">      28 </span>            :    multiplications on 1,000,000,000 random 32-bit integers, edging out a
+<span class="lineNum">      29 </span>            :    similar version with branches, and a 256-entry LUT version.*/
+<span class="lineNum">      30 </span>            : # if defined(OC_ILOG_NODEBRUIJN)
+<span class="lineNum">      31 </span>            :   int ret;
+<span class="lineNum">      32 </span>            :   int m;
+<span class="lineNum">      33 </span>            :   ret=_v&gt;0;
+<span class="lineNum">      34 </span>            :   m=(_v&gt;0xFFFFU)&lt;&lt;4;
+<span class="lineNum">      35 </span>            :   _v&gt;&gt;=m;
+<span class="lineNum">      36 </span>            :   ret|=m;
+<span class="lineNum">      37 </span>            :   m=(_v&gt;0xFFU)&lt;&lt;3;
+<span class="lineNum">      38 </span>            :   _v&gt;&gt;=m;
+<span class="lineNum">      39 </span>            :   ret|=m;
+<span class="lineNum">      40 </span>            :   m=(_v&gt;0xFU)&lt;&lt;2;
+<span class="lineNum">      41 </span>            :   _v&gt;&gt;=m;
+<span class="lineNum">      42 </span>            :   ret|=m;
+<span class="lineNum">      43 </span>            :   m=(_v&gt;3)&lt;&lt;1;
+<span class="lineNum">      44 </span>            :   _v&gt;&gt;=m;
+<span class="lineNum">      45 </span>            :   ret|=m;
+<span class="lineNum">      46 </span>            :   ret+=_v&gt;1;
+<span class="lineNum">      47 </span>            :   return ret;
+<span class="lineNum">      48 </span>            : /*This de Bruijn sequence version is faster if you have a fast multiplier.*/
+<span class="lineNum">      49 </span>            : # else
+<span class="lineNum">      50 </span>            :   int ret;
+<span class="lineNum">      51 </span>            :   _v|=_v&gt;&gt;1;
+<span class="lineNum">      52 </span>            :   _v|=_v&gt;&gt;2;
+<span class="lineNum">      53 </span>            :   _v|=_v&gt;&gt;4;
+<span class="lineNum">      54 </span>            :   _v|=_v&gt;&gt;8;
+<span class="lineNum">      55 </span>            :   _v|=_v&gt;&gt;16;
+<span class="lineNum">      56 </span>            :   ret=_v&amp;1;
+<span class="lineNum">      57 </span>            :   _v=(_v&gt;&gt;1)+1;
+<span class="lineNum">      58 </span>            :   ret+=OC_DEBRUIJN_IDX32[_v*0x77CB531U&gt;&gt;27&amp;0x1F];
+<span class="lineNum">      59 </span>            :   return ret;
+<span class="lineNum">      60 </span>            : # endif
+<span class="lineNum">      61 </span>            : #endif
+<a name="62"><span class="lineNum">      62 </span>            : }</a>
+<span class="lineNum">      63 </span>            : 
+<span class="lineNum">      64 </span><span class="lineNoCov">          0 : int oc_ilog64(ogg_int64_t _v){</span>
+<span class="lineNum">      65 </span>            : #if defined(OC_CLZ64)
+<span class="lineNum">      66 </span><span class="lineNoCov">          0 :   return OC_CLZ64_OFFS-OC_CLZ64(_v)&amp;-!!_v;</span>
+<span class="lineNum">      67 </span>            : #else
+<span class="lineNum">      68 </span>            : /*If we don't have a fast 64-bit word implementation, split it into two 32-bit
+<span class="lineNum">      69 </span>            :    halves.*/
+<span class="lineNum">      70 </span>            : # if defined(OC_ILOG_NODEBRUIJN)|| \
+<span class="lineNum">      71 </span>            :  defined(OC_CLZ32)||LONG_MAX&lt;9223372036854775807LL
+<span class="lineNum">      72 </span>            :   ogg_uint32_t v;
+<span class="lineNum">      73 </span>            :   int          ret;
+<span class="lineNum">      74 </span>            :   int          m;
+<span class="lineNum">      75 </span>            :   m=(_v&gt;0xFFFFFFFFU)&lt;&lt;5;
+<span class="lineNum">      76 </span>            :   v=(ogg_uint32_t)(_v&gt;&gt;m);
+<span class="lineNum">      77 </span>            : #  if defined(OC_CLZ32)
+<span class="lineNum">      78 </span>            :   ret=m+OC_CLZ32_OFFS-OC_CLZ32(v)&amp;-!!v;
+<span class="lineNum">      79 </span>            : #  elif defined(OC_ILOG_NODEBRUIJN)
+<span class="lineNum">      80 </span>            :   ret=v&gt;0|m;
+<span class="lineNum">      81 </span>            :   m=(v&gt;0xFFFFU)&lt;&lt;4;
+<span class="lineNum">      82 </span>            :   v&gt;&gt;=m;
+<span class="lineNum">      83 </span>            :   ret|=m;
+<span class="lineNum">      84 </span>            :   m=(v&gt;0xFFU)&lt;&lt;3;
+<span class="lineNum">      85 </span>            :   v&gt;&gt;=m;
+<span class="lineNum">      86 </span>            :   ret|=m;
+<span class="lineNum">      87 </span>            :   m=(v&gt;0xFU)&lt;&lt;2;
+<span class="lineNum">      88 </span>            :   v&gt;&gt;=m;
+<span class="lineNum">      89 </span>            :   ret|=m;
+<span class="lineNum">      90 </span>            :   m=(v&gt;3)&lt;&lt;1;
+<span class="lineNum">      91 </span>            :   v&gt;&gt;=m;
+<span class="lineNum">      92 </span>            :   ret|=m;
+<span class="lineNum">      93 </span>            :   ret+=v&gt;1;
+<span class="lineNum">      94 </span>            :   return ret;
+<span class="lineNum">      95 </span>            : #  else
+<span class="lineNum">      96 </span>            :   v|=v&gt;&gt;1;
+<span class="lineNum">      97 </span>            :   v|=v&gt;&gt;2;
+<span class="lineNum">      98 </span>            :   v|=v&gt;&gt;4;
+<span class="lineNum">      99 </span>            :   v|=v&gt;&gt;8;
+<span class="lineNum">     100 </span>            :   v|=v&gt;&gt;16;
+<span class="lineNum">     101 </span>            :   ret=v&amp;1|m;
+<span class="lineNum">     102 </span>            :   v=(v&gt;&gt;1)+1;
+<span class="lineNum">     103 </span>            :   ret+=OC_DEBRUIJN_IDX32[v*0x77CB531U&gt;&gt;27&amp;0x1F];
+<span class="lineNum">     104 </span>            : #  endif
+<span class="lineNum">     105 </span>            :   return ret;
+<span class="lineNum">     106 </span>            : /*Otherwise do it in one 64-bit multiply.*/
+<span class="lineNum">     107 </span>            : # else
+<span class="lineNum">     108 </span>            :   static const unsigned char OC_DEBRUIJN_IDX64[64]={
+<span class="lineNum">     109 </span>            :      0, 1, 2, 7, 3,13, 8,19, 4,25,14,28, 9,34,20,40,
+<span class="lineNum">     110 </span>            :      5,17,26,38,15,46,29,48,10,31,35,54,21,50,41,57,
+<span class="lineNum">     111 </span>            :     63, 6,12,18,24,27,33,39,16,37,45,47,30,53,49,56,
+<span class="lineNum">     112 </span>            :     62,11,23,32,36,44,52,55,61,22,43,51,60,42,59,58
+<span class="lineNum">     113 </span>            :   };
+<span class="lineNum">     114 </span>            :   int ret;
+<span class="lineNum">     115 </span>            :   _v|=_v&gt;&gt;1;
+<span class="lineNum">     116 </span>            :   _v|=_v&gt;&gt;2;
+<span class="lineNum">     117 </span>            :   _v|=_v&gt;&gt;4;
+<span class="lineNum">     118 </span>            :   _v|=_v&gt;&gt;8;
+<span class="lineNum">     119 </span>            :   _v|=_v&gt;&gt;16;
+<span class="lineNum">     120 </span>            :   _v|=_v&gt;&gt;32;
+<span class="lineNum">     121 </span>            :   ret=(int)_v&amp;1;
+<span class="lineNum">     122 </span>            :   _v=(_v&gt;&gt;1)+1;
+<span class="lineNum">     123 </span>            :   ret+=OC_DEBRUIJN_IDX64[_v*0x218A392CD3D5DBF&gt;&gt;58&amp;0x3F];
+<span class="lineNum">     124 </span>            :   return ret;
+<span class="lineNum">     125 </span>            : # endif
+<span class="lineNum">     126 </span>            : #endif
+<span class="lineNum">     127 </span>            : }
+<span class="lineNum">     128 </span>            : 
+<span class="lineNum">     129 </span>            : /*round(2**(62+i)*atanh(2**(-(i+1)))/log(2))*/
+<span class="lineNum">     130 </span>            : static const ogg_int64_t OC_ATANH_LOG2[32]={
+<span class="lineNum">     131 </span>            :   0x32B803473F7AD0F4LL,0x2F2A71BD4E25E916LL,0x2E68B244BB93BA06LL,
+<span class="lineNum">     132 </span>            :   0x2E39FB9198CE62E4LL,0x2E2E683F68565C8FLL,0x2E2B850BE2077FC1LL,
+<span class="lineNum">     133 </span>            :   0x2E2ACC58FE7B78DBLL,0x2E2A9E2DE52FD5F2LL,0x2E2A92A338D53EECLL,
+<span class="lineNum">     134 </span>            :   0x2E2A8FC08F5E19B6LL,0x2E2A8F07E51A485ELL,0x2E2A8ED9BA8AF388LL,
+<span class="lineNum">     135 </span>            :   0x2E2A8ECE2FE7384ALL,0x2E2A8ECB4D3E4B1ALL,0x2E2A8ECA94940FE8LL,
+<span class="lineNum">     136 </span>            :   0x2E2A8ECA6669811DLL,0x2E2A8ECA5ADEDD6ALL,0x2E2A8ECA57FC347ELL,
+<span class="lineNum">     137 </span>            :   0x2E2A8ECA57438A43LL,0x2E2A8ECA57155FB4LL,0x2E2A8ECA5709D510LL,
+<span class="lineNum">     138 </span>            :   0x2E2A8ECA5706F267LL,0x2E2A8ECA570639BDLL,0x2E2A8ECA57060B92LL,
+<span class="lineNum">     139 </span>            :   0x2E2A8ECA57060008LL,0x2E2A8ECA5705FD25LL,0x2E2A8ECA5705FC6CLL,
+<span class="lineNum">     140 </span>            :   0x2E2A8ECA5705FC3ELL,0x2E2A8ECA5705FC33LL,0x2E2A8ECA5705FC30LL,
+<span class="lineNum">     141 </span>            :   0x2E2A8ECA5705FC2FLL,0x2E2A8ECA5705FC2FLL
+<span class="lineNum">     142 </span>            : };
+<a name="143"><span class="lineNum">     143 </span>            : </a>
+<span class="lineNum">     144 </span>            : /*Computes the binary exponential of _z, a log base 2 in Q57 format.*/
+<span class="lineNum">     145 </span><span class="lineNoCov">          0 : ogg_int64_t oc_bexp64(ogg_int64_t _z){</span>
+<span class="lineNum">     146 </span>            :   ogg_int64_t w;
+<span class="lineNum">     147 </span>            :   ogg_int64_t z;
+<span class="lineNum">     148 </span>            :   int         ipart;
+<span class="lineNum">     149 </span><span class="lineNoCov">          0 :   ipart=(int)(_z&gt;&gt;57);</span>
+<span class="lineNum">     150 </span><span class="lineNoCov">          0 :   if(ipart&lt;0)return 0;</span>
+<span class="lineNum">     151 </span><span class="lineNoCov">          0 :   if(ipart&gt;=63)return 0x7FFFFFFFFFFFFFFFLL;</span>
+<span class="lineNum">     152 </span><span class="lineNoCov">          0 :   z=_z-OC_Q57(ipart);</span>
+<span class="lineNum">     153 </span><span class="lineNoCov">          0 :   if(z){</span>
+<span class="lineNum">     154 </span>            :     ogg_int64_t mask;
+<span class="lineNum">     155 </span>            :     long        wlo;
+<span class="lineNum">     156 </span>            :     int         i;
+<span class="lineNum">     157 </span>            :     /*C doesn't give us 64x64-&gt;128 muls, so we use CORDIC.
+<span class="lineNum">     158 </span>            :       This is not particularly fast, but it's not being used in time-critical
+<span class="lineNum">     159 </span>            :        code; it is very accurate.*/
+<span class="lineNum">     160 </span>            :     /*z is the fractional part of the log in Q62 format.
+<span class="lineNum">     161 </span>            :       We need 1 bit of headroom since the magnitude can get larger than 1
+<span class="lineNum">     162 </span>            :        during the iteration, and a sign bit.*/
+<span class="lineNum">     163 </span><span class="lineNoCov">          0 :     z&lt;&lt;=5;</span>
+<span class="lineNum">     164 </span>            :     /*w is the exponential in Q61 format (since it also needs headroom and can
+<span class="lineNum">     165 </span>            :        get as large as 2.0); we could get another bit if we dropped the sign,
+<span class="lineNum">     166 </span>            :        but we'll recover that bit later anyway.
+<span class="lineNum">     167 </span>            :       Ideally this should start out as
+<span class="lineNum">     168 </span>            :         \lim_{n-&gt;\infty} 2^{61}/\product_{i=1}^n \sqrt{1-2^{-2i}}
+<span class="lineNum">     169 </span>            :        but in order to guarantee convergence we have to repeat iterations 4,
+<span class="lineNum">     170 </span>            :         13 (=3*4+1), and 40 (=3*13+1, etc.), so it winds up somewhat larger.*/
+<span class="lineNum">     171 </span><span class="lineNoCov">          0 :     w=0x26A3D0E401DD846DLL;</span>
+<span class="lineNum">     172 </span><span class="lineNoCov">          0 :     for(i=0;;i++){</span>
+<span class="lineNum">     173 </span><span class="lineNoCov">          0 :       mask=-(z&lt;0);</span>
+<span class="lineNum">     174 </span><span class="lineNoCov">          0 :       w+=(w&gt;&gt;i+1)+mask^mask;</span>
+<span class="lineNum">     175 </span><span class="lineNoCov">          0 :       z-=OC_ATANH_LOG2[i]+mask^mask;</span>
+<span class="lineNum">     176 </span>            :       /*Repeat iteration 4.*/
+<span class="lineNum">     177 </span><span class="lineNoCov">          0 :       if(i&gt;=3)break;</span>
+<span class="lineNum">     178 </span><span class="lineNoCov">          0 :       z&lt;&lt;=1;</span>
+<span class="lineNum">     179 </span>            :     }
+<span class="lineNum">     180 </span><span class="lineNoCov">          0 :     for(;;i++){</span>
+<span class="lineNum">     181 </span><span class="lineNoCov">          0 :       mask=-(z&lt;0);</span>
+<span class="lineNum">     182 </span><span class="lineNoCov">          0 :       w+=(w&gt;&gt;i+1)+mask^mask;</span>
+<span class="lineNum">     183 </span><span class="lineNoCov">          0 :       z-=OC_ATANH_LOG2[i]+mask^mask;</span>
+<span class="lineNum">     184 </span>            :       /*Repeat iteration 13.*/
+<span class="lineNum">     185 </span><span class="lineNoCov">          0 :       if(i&gt;=12)break;</span>
+<span class="lineNum">     186 </span><span class="lineNoCov">          0 :       z&lt;&lt;=1;</span>
+<span class="lineNum">     187 </span>            :     }
+<span class="lineNum">     188 </span><span class="lineNoCov">          0 :     for(;i&lt;32;i++){</span>
+<span class="lineNum">     189 </span><span class="lineNoCov">          0 :       mask=-(z&lt;0);</span>
+<span class="lineNum">     190 </span><span class="lineNoCov">          0 :       w+=(w&gt;&gt;i+1)+mask^mask;</span>
+<span class="lineNum">     191 </span><span class="lineNoCov">          0 :       z=z-(OC_ATANH_LOG2[i]+mask^mask)&lt;&lt;1;</span>
+<span class="lineNum">     192 </span>            :     }
+<span class="lineNum">     193 </span><span class="lineNoCov">          0 :     wlo=0;</span>
+<span class="lineNum">     194 </span>            :     /*Skip the remaining iterations unless we really require that much
+<span class="lineNum">     195 </span>            :        precision.
+<span class="lineNum">     196 </span>            :       We could have bailed out earlier for smaller iparts, but that would
+<span class="lineNum">     197 </span>            :        require initializing w from a table, as the limit doesn't converge to
+<span class="lineNum">     198 </span>            :        61-bit precision until n=30.*/
+<span class="lineNum">     199 </span><span class="lineNoCov">          0 :     if(ipart&gt;30){</span>
+<span class="lineNum">     200 </span>            :       /*For these iterations, we just update the low bits, as the high bits
+<span class="lineNum">     201 </span>            :          can't possibly be affected.
+<span class="lineNum">     202 </span>            :         OC_ATANH_LOG2 has also converged (it actually did so one iteration
+<span class="lineNum">     203 </span>            :          earlier, but that's no reason for an extra special case).*/
+<span class="lineNum">     204 </span><span class="lineNoCov">          0 :       for(;;i++){</span>
+<span class="lineNum">     205 </span><span class="lineNoCov">          0 :         mask=-(z&lt;0);</span>
+<span class="lineNum">     206 </span><span class="lineNoCov">          0 :         wlo+=(w&gt;&gt;i)+mask^mask;</span>
+<span class="lineNum">     207 </span><span class="lineNoCov">          0 :         z-=OC_ATANH_LOG2[31]+mask^mask;</span>
+<span class="lineNum">     208 </span>            :         /*Repeat iteration 40.*/
+<span class="lineNum">     209 </span><span class="lineNoCov">          0 :         if(i&gt;=39)break;</span>
+<span class="lineNum">     210 </span><span class="lineNoCov">          0 :         z&lt;&lt;=1;</span>
+<span class="lineNum">     211 </span>            :       }
+<span class="lineNum">     212 </span><span class="lineNoCov">          0 :       for(;i&lt;61;i++){</span>
+<span class="lineNum">     213 </span><span class="lineNoCov">          0 :         mask=-(z&lt;0);</span>
+<span class="lineNum">     214 </span><span class="lineNoCov">          0 :         wlo+=(w&gt;&gt;i)+mask^mask;</span>
+<span class="lineNum">     215 </span><span class="lineNoCov">          0 :         z=z-(OC_ATANH_LOG2[31]+mask^mask)&lt;&lt;1;</span>
+<span class="lineNum">     216 </span>            :       }
+<span class="lineNum">     217 </span>            :     }
+<span class="lineNum">     218 </span><span class="lineNoCov">          0 :     w=(w&lt;&lt;1)+wlo;</span>
+<span class="lineNum">     219 </span>            :   }
+<span class="lineNum">     220 </span>            :   else w=(ogg_int64_t)1&lt;&lt;62;
+<span class="lineNum">     221 </span><span class="lineNoCov">          0 :   if(ipart&lt;62)w=(w&gt;&gt;61-ipart)+1&gt;&gt;1;</span>
+<span class="lineNum">     222 </span>            :   return w;
+<span class="lineNum">     223 </span>            : }
+<a name="224"><span class="lineNum">     224 </span>            : </a>
+<span class="lineNum">     225 </span>            : /*Computes the binary logarithm of _w, returned in Q57 format.*/
+<span class="lineNum">     226 </span><span class="lineNoCov">          0 : ogg_int64_t oc_blog64(ogg_int64_t _w){</span>
+<span class="lineNum">     227 </span>            :   ogg_int64_t z;
+<span class="lineNum">     228 </span>            :   int         ipart;
+<span class="lineNum">     229 </span><span class="lineNoCov">          0 :   if(_w&lt;=0)return -1;</span>
+<span class="lineNum">     230 </span><span class="lineNoCov">          0 :   ipart=OC_ILOGNZ_64(_w)-1;</span>
+<span class="lineNum">     231 </span><span class="lineNoCov">          0 :   if(ipart&gt;61)_w&gt;&gt;=ipart-61;</span>
+<span class="lineNum">     232 </span><span class="lineNoCov">          0 :   else _w&lt;&lt;=61-ipart;</span>
+<span class="lineNum">     233 </span><span class="lineNoCov">          0 :   z=0;</span>
+<span class="lineNum">     234 </span><span class="lineNoCov">          0 :   if(_w&amp;_w-1){</span>
+<span class="lineNum">     235 </span>            :     ogg_int64_t x;
+<span class="lineNum">     236 </span>            :     ogg_int64_t y;
+<span class="lineNum">     237 </span>            :     ogg_int64_t u;
+<span class="lineNum">     238 </span>            :     ogg_int64_t mask;
+<span class="lineNum">     239 </span>            :     int         i;
+<span class="lineNum">     240 </span>            :     /*C doesn't give us 64x64-&gt;128 muls, so we use CORDIC.
+<span class="lineNum">     241 </span>            :       This is not particularly fast, but it's not being used in time-critical
+<span class="lineNum">     242 </span>            :        code; it is very accurate.*/
+<span class="lineNum">     243 </span>            :     /*z is the fractional part of the log in Q61 format.*/
+<span class="lineNum">     244 </span>            :     /*x and y are the cosh() and sinh(), respectively, in Q61 format.
+<span class="lineNum">     245 </span>            :       We are computing z=2*atanh(y/x)=2*atanh((_w-1)/(_w+1)).*/
+<span class="lineNum">     246 </span><span class="lineNoCov">          0 :     x=_w+((ogg_int64_t)1&lt;&lt;61);</span>
+<span class="lineNum">     247 </span><span class="lineNoCov">          0 :     y=_w-((ogg_int64_t)1&lt;&lt;61);</span>
+<span class="lineNum">     248 </span><span class="lineNoCov">          0 :     for(i=0;i&lt;4;i++){</span>
+<span class="lineNum">     249 </span><span class="lineNoCov">          0 :       mask=-(y&lt;0);</span>
+<span class="lineNum">     250 </span><span class="lineNoCov">          0 :       z+=(OC_ATANH_LOG2[i]&gt;&gt;i)+mask^mask;</span>
+<span class="lineNum">     251 </span><span class="lineNoCov">          0 :       u=x&gt;&gt;i+1;</span>
+<span class="lineNum">     252 </span><span class="lineNoCov">          0 :       x-=(y&gt;&gt;i+1)+mask^mask;</span>
+<span class="lineNum">     253 </span><span class="lineNoCov">          0 :       y-=u+mask^mask;</span>
+<span class="lineNum">     254 </span>            :     }
+<span class="lineNum">     255 </span>            :     /*Repeat iteration 4.*/
+<span class="lineNum">     256 </span><span class="lineNoCov">          0 :     for(i--;i&lt;13;i++){</span>
+<span class="lineNum">     257 </span><span class="lineNoCov">          0 :       mask=-(y&lt;0);</span>
+<span class="lineNum">     258 </span><span class="lineNoCov">          0 :       z+=(OC_ATANH_LOG2[i]&gt;&gt;i)+mask^mask;</span>
+<span class="lineNum">     259 </span><span class="lineNoCov">          0 :       u=x&gt;&gt;i+1;</span>
+<span class="lineNum">     260 </span><span class="lineNoCov">          0 :       x-=(y&gt;&gt;i+1)+mask^mask;</span>
+<span class="lineNum">     261 </span><span class="lineNoCov">          0 :       y-=u+mask^mask;</span>
+<span class="lineNum">     262 </span>            :     }
+<span class="lineNum">     263 </span>            :     /*Repeat iteration 13.*/
+<span class="lineNum">     264 </span><span class="lineNoCov">          0 :     for(i--;i&lt;32;i++){</span>
+<span class="lineNum">     265 </span><span class="lineNoCov">          0 :       mask=-(y&lt;0);</span>
+<span class="lineNum">     266 </span><span class="lineNoCov">          0 :       z+=(OC_ATANH_LOG2[i]&gt;&gt;i)+mask^mask;</span>
+<span class="lineNum">     267 </span><span class="lineNoCov">          0 :       u=x&gt;&gt;i+1;</span>
+<span class="lineNum">     268 </span><span class="lineNoCov">          0 :       x-=(y&gt;&gt;i+1)+mask^mask;</span>
+<span class="lineNum">     269 </span><span class="lineNoCov">          0 :       y-=u+mask^mask;</span>
+<span class="lineNum">     270 </span>            :     }
+<span class="lineNum">     271 </span>            :     /*OC_ATANH_LOG2 has converged.*/
+<span class="lineNum">     272 </span><span class="lineNoCov">          0 :     for(;i&lt;40;i++){</span>
+<span class="lineNum">     273 </span><span class="lineNoCov">          0 :       mask=-(y&lt;0);</span>
+<span class="lineNum">     274 </span><span class="lineNoCov">          0 :       z+=(OC_ATANH_LOG2[31]&gt;&gt;i)+mask^mask;</span>
+<span class="lineNum">     275 </span><span class="lineNoCov">          0 :       u=x&gt;&gt;i+1;</span>
+<span class="lineNum">     276 </span><span class="lineNoCov">          0 :       x-=(y&gt;&gt;i+1)+mask^mask;</span>
+<span class="lineNum">     277 </span><span class="lineNoCov">          0 :       y-=u+mask^mask;</span>
+<span class="lineNum">     278 </span>            :     }
+<span class="lineNum">     279 </span>            :     /*Repeat iteration 40.*/
+<span class="lineNum">     280 </span><span class="lineNoCov">          0 :     for(i--;i&lt;62;i++){</span>
+<span class="lineNum">     281 </span><span class="lineNoCov">          0 :       mask=-(y&lt;0);</span>
+<span class="lineNum">     282 </span><span class="lineNoCov">          0 :       z+=(OC_ATANH_LOG2[31]&gt;&gt;i)+mask^mask;</span>
+<span class="lineNum">     283 </span><span class="lineNoCov">          0 :       u=x&gt;&gt;i+1;</span>
+<span class="lineNum">     284 </span><span class="lineNoCov">          0 :       x-=(y&gt;&gt;i+1)+mask^mask;</span>
+<span class="lineNum">     285 </span><span class="lineNoCov">          0 :       y-=u+mask^mask;</span>
+<span class="lineNum">     286 </span>            :     }
+<span class="lineNum">     287 </span><span class="lineNoCov">          0 :     z=z+8&gt;&gt;4;</span>
+<span class="lineNum">     288 </span>            :   }
+<span class="lineNum">     289 </span><span class="lineNoCov">          0 :   return OC_Q57(ipart)+z;</span>
+<span class="lineNum">     290 </span>            : }
+<span class="lineNum">     291 </span>            : 
+<a name="292"><span class="lineNum">     292 </span>            : /*Polynomial approximation of a binary exponential.</a>
+<span class="lineNum">     293 </span>            :   Q10 input, Q0 output.*/
+<span class="lineNum">     294 </span><span class="lineNoCov">          0 : ogg_uint32_t oc_bexp32_q10(int _z){</span>
+<span class="lineNum">     295 </span>            :   unsigned n;
+<span class="lineNum">     296 </span>            :   int      ipart;
+<span class="lineNum">     297 </span><span class="lineNoCov">          0 :   ipart=_z&gt;&gt;10;</span>
+<span class="lineNum">     298 </span><span class="lineNoCov">          0 :   n=(_z&amp;(1&lt;&lt;10)-1)&lt;&lt;4;</span>
+<span class="lineNum">     299 </span><span class="lineNoCov">          0 :   n=(n*((n*((n*((n*3548&gt;&gt;15)+6817)&gt;&gt;15)+15823)&gt;&gt;15)+22708)&gt;&gt;15)+16384;</span>
+<span class="lineNum">     300 </span><span class="lineNoCov">          0 :   return 14-ipart&gt;0?n+(1&lt;&lt;13-ipart)&gt;&gt;14-ipart:n&lt;&lt;ipart-14;</span>
+<span class="lineNum">     301 </span>            : }
+<span class="lineNum">     302 </span>            : 
+<a name="303"><span class="lineNum">     303 </span>            : /*Polynomial approximation of a binary logarithm.</a>
+<span class="lineNum">     304 </span>            :   Q0 input, Q10 output.*/
+<span class="lineNum">     305 </span><span class="lineNoCov">          0 : int oc_blog32_q10(ogg_uint32_t _w){</span>
+<span class="lineNum">     306 </span>            :   int n;
+<span class="lineNum">     307 </span>            :   int ipart;
+<span class="lineNum">     308 </span>            :   int fpart;
+<span class="lineNum">     309 </span><span class="lineNoCov">          0 :   if(_w&lt;=0)return -1;</span>
+<span class="lineNum">     310 </span><span class="lineNoCov">          0 :   ipart=OC_ILOGNZ_32(_w);</span>
+<span class="lineNum">     311 </span><span class="lineNoCov">          0 :   n=(ipart-16&gt;0?_w&gt;&gt;ipart-16:_w&lt;&lt;16-ipart)-32768-16384;</span>
+<span class="lineNum">     312 </span><span class="lineNoCov">          0 :   fpart=(n*((n*((n*((n*-1402&gt;&gt;15)+2546)&gt;&gt;15)-5216)&gt;&gt;15)+15745)&gt;&gt;15)-6793;</span>
+<span class="lineNum">     313 </span><span class="lineNoCov">          0 :   return (ipart&lt;&lt;10)+(fpart&gt;&gt;4);</span>
+<span class="lineNum">     314 </span>            : }
+</pre>
+      </td>
+    </tr>
+  </table>
+  <br>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+    <tr><td class="versionInfo">Generated by: <a href="http://ltp.sourceforge.net/coverage/lcov.php" target="_parent">LCOV version 1.13</a></td></tr>
+  </table>
+  <br>
+
+</body>
+</html>

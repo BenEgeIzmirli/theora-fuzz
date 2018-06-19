@@ -1,0 +1,754 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>LCOV - trace.lcov_info_final - lib/x86/mmxfdct.c</title>
+  <link rel="stylesheet" type="text/css" href="../../gcov.css">
+</head>
+
+<body>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="title">LCOV - code coverage report</td></tr>
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+
+    <tr>
+      <td width="100%">
+        <table cellpadding=1 border=0 width="100%">
+          <tr>
+            <td width="10%" class="headerItem">Current view:</td>
+            <td width="35%" class="headerValue"><a href="../../index.html">top level</a> - <a href="index.html">lib/x86</a> - mmxfdct.c<span style="font-size: 80%;"> (source / <a href="mmxfdct.c.func-sort-c.html">functions</a>)</span></td>
+            <td width="5%"></td>
+            <td width="15%"></td>
+            <td width="10%" class="headerCovTableHead">Hit</td>
+            <td width="10%" class="headerCovTableHead">Total</td>
+            <td width="15%" class="headerCovTableHead">Coverage</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Test:</td>
+            <td class="headerValue">trace.lcov_info_final</td>
+            <td></td>
+            <td class="headerItem">Lines:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">4</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Date:</td>
+            <td class="headerValue">2018-06-19 06:09:25</td>
+            <td></td>
+            <td class="headerItem">Functions:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">1</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr><td><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+  </table>
+
+  <table cellpadding=0 cellspacing=0 border=0>
+    <tr>
+      <td><br></td>
+    </tr>
+    <tr>
+      <td>
+<pre class="sourceHeading">          Line data    Source code</pre>
+<pre class="source">
+<a name="1"><span class="lineNum">       1 </span>            : /********************************************************************</a>
+<span class="lineNum">       2 </span>            :  *                                                                  *
+<span class="lineNum">       3 </span>            :  * THIS FILE IS PART OF THE OggTheora SOFTWARE CODEC SOURCE CODE.   *
+<span class="lineNum">       4 </span>            :  * USE, DISTRIBUTION AND REPRODUCTION OF THIS LIBRARY SOURCE IS     *
+<span class="lineNum">       5 </span>            :  * GOVERNED BY A BSD-STYLE SOURCE LICENSE INCLUDED WITH THIS SOURCE *
+<span class="lineNum">       6 </span>            :  * IN 'COPYING'. PLEASE READ THESE TERMS BEFORE DISTRIBUTING.       *
+<span class="lineNum">       7 </span>            :  *                                                                  *
+<span class="lineNum">       8 </span>            :  * THE Theora SOURCE CODE IS COPYRIGHT (C) 1999-2006                *
+<span class="lineNum">       9 </span>            :  * by the Xiph.Org Foundation http://www.xiph.org/                  *
+<span class="lineNum">      10 </span>            :  *                                                                  *
+<span class="lineNum">      11 </span>            :  ********************************************************************/
+<span class="lineNum">      12 </span>            : /*MMX fDCT implementation for x86_32*/
+<span class="lineNum">      13 </span>            : /*$Id: fdct_ses2.c 14579 2008-03-12 06:42:40Z xiphmont $*/
+<span class="lineNum">      14 </span>            : #include &quot;x86enc.h&quot;
+<span class="lineNum">      15 </span>            : #include &quot;x86zigzag.h&quot;
+<span class="lineNum">      16 </span>            : 
+<span class="lineNum">      17 </span>            : #if defined(OC_X86_ASM)
+<span class="lineNum">      18 </span>            : 
+<span class="lineNum">      19 </span>            : # define OC_FDCT_STAGE1_8x4 \
+<span class="lineNum">      20 </span>            :  &quot;#OC_FDCT_STAGE1_8x4\n\t&quot; \
+<span class="lineNum">      21 </span>            :  /*Stage 1:*/ \
+<span class="lineNum">      22 </span>            :  /*mm0=t7'=t0-t7*/ \
+<span class="lineNum">      23 </span>            :  &quot;psubw %%mm7,%%mm0\n\t&quot; \
+<span class="lineNum">      24 </span>            :  &quot;paddw %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">      25 </span>            :  /*mm1=t6'=t1-t6*/ \
+<span class="lineNum">      26 </span>            :  &quot;psubw %%mm6,%%mm1\n\t&quot; \
+<span class="lineNum">      27 </span>            :  &quot;paddw %%mm6,%%mm6\n\t&quot; \
+<span class="lineNum">      28 </span>            :  /*mm2=t5'=t2-t5*/ \
+<span class="lineNum">      29 </span>            :  &quot;psubw %%mm5,%%mm2\n\t&quot; \
+<span class="lineNum">      30 </span>            :  &quot;paddw %%mm5,%%mm5\n\t&quot; \
+<span class="lineNum">      31 </span>            :  /*mm3=t4'=t3-t4*/ \
+<span class="lineNum">      32 </span>            :  &quot;psubw %%mm4,%%mm3\n\t&quot; \
+<span class="lineNum">      33 </span>            :  &quot;paddw %%mm4,%%mm4\n\t&quot; \
+<span class="lineNum">      34 </span>            :  /*mm7=t0'=t0+t7*/ \
+<span class="lineNum">      35 </span>            :  &quot;paddw %%mm0,%%mm7\n\t&quot; \
+<span class="lineNum">      36 </span>            :  /*mm6=t1'=t1+t6*/ \
+<span class="lineNum">      37 </span>            :  &quot;paddw %%mm1,%%mm6\n\t&quot; \
+<span class="lineNum">      38 </span>            :  /*mm5=t2'=t2+t5*/ \
+<span class="lineNum">      39 </span>            :  &quot;paddw %%mm2,%%mm5\n\t&quot; \
+<span class="lineNum">      40 </span>            :  /*mm4=t3'=t3+t4*/ \
+<span class="lineNum">      41 </span>            :  &quot;paddw %%mm3,%%mm4\n\t&quot; \
+<span class="lineNum">      42 </span>            : 
+<span class="lineNum">      43 </span>            : # define OC_FDCT8x4(_r0,_r1,_r2,_r3,_r4,_r5,_r6,_r7) \
+<span class="lineNum">      44 </span>            :  &quot;#OC_FDCT8x4\n\t&quot; \
+<span class="lineNum">      45 </span>            :  /*Stage 2:*/ \
+<span class="lineNum">      46 </span>            :  /*mm7=t3''=t0'-t3'*/ \
+<span class="lineNum">      47 </span>            :  &quot;psubw %%mm4,%%mm7\n\t&quot; \
+<span class="lineNum">      48 </span>            :  &quot;paddw %%mm4,%%mm4\n\t&quot; \
+<span class="lineNum">      49 </span>            :  /*mm6=t2''=t1'-t2'*/ \
+<span class="lineNum">      50 </span>            :  &quot;psubw %%mm5,%%mm6\n\t&quot; \
+<span class="lineNum">      51 </span>            :  &quot;movq %%mm7,&quot;_r6&quot;(%[y])\n\t&quot; \
+<span class="lineNum">      52 </span>            :  &quot;paddw %%mm5,%%mm5\n\t&quot; \
+<span class="lineNum">      53 </span>            :  /*mm1=t5''=t6'-t5'*/ \
+<span class="lineNum">      54 </span>            :  &quot;psubw %%mm2,%%mm1\n\t&quot; \
+<span class="lineNum">      55 </span>            :  &quot;movq %%mm6,&quot;_r2&quot;(%[y])\n\t&quot; \
+<span class="lineNum">      56 </span>            :  /*mm4=t0''=t0'+t3'*/ \
+<span class="lineNum">      57 </span>            :  &quot;paddw %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">      58 </span>            :  &quot;paddw %%mm2,%%mm2\n\t&quot; \
+<span class="lineNum">      59 </span>            :  /*mm5=t1''=t1'+t2'*/ \
+<span class="lineNum">      60 </span>            :  &quot;movq %%mm4,&quot;_r0&quot;(%[y])\n\t&quot; \
+<span class="lineNum">      61 </span>            :  &quot;paddw %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">      62 </span>            :  /*mm2=t6''=t6'+t5'*/ \
+<span class="lineNum">      63 </span>            :  &quot;paddw %%mm1,%%mm2\n\t&quot; \
+<span class="lineNum">      64 </span>            :  &quot;movq %%mm5,&quot;_r4&quot;(%[y])\n\t&quot; \
+<span class="lineNum">      65 </span>            :  /*mm0=t7', mm1=t5'', mm2=t6'', mm3=t4'.*/ \
+<span class="lineNum">      66 </span>            :  /*mm4, mm5, mm6, mm7 are free.*/ \
+<span class="lineNum">      67 </span>            :  /*Stage 3:*/ \
+<span class="lineNum">      68 </span>            :  /*mm6={2}x4, mm7={27146,0xB500&gt;&gt;1}x2*/ \
+<span class="lineNum">      69 </span>            :  &quot;mov $0x5A806A0A,%[a]\n\t&quot; \
+<span class="lineNum">      70 </span>            :  &quot;pcmpeqb %%mm6,%%mm6\n\t&quot; \
+<span class="lineNum">      71 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">      72 </span>            :  &quot;psrlw $15,%%mm6\n\t&quot; \
+<span class="lineNum">      73 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">      74 </span>            :  &quot;paddw %%mm6,%%mm6\n\t&quot; \
+<span class="lineNum">      75 </span>            :  /*mm0=0, m2={-1}x4 \
+<span class="lineNum">      76 </span>            :    mm5:mm4=t5''*27146+0xB500*/ \
+<span class="lineNum">      77 </span>            :  &quot;movq %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">      78 </span>            :  &quot;movq %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">      79 </span>            :  &quot;punpcklwd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">      80 </span>            :  &quot;movq %%mm2,&quot;_r3&quot;(%[y])\n\t&quot; \
+<span class="lineNum">      81 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">      82 </span>            :  &quot;movq %%mm0,&quot;_r7&quot;(%[y])\n\t&quot; \
+<span class="lineNum">      83 </span>            :  &quot;punpckhwd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">      84 </span>            :  &quot;pxor %%mm0,%%mm0\n\t&quot; \
+<span class="lineNum">      85 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">      86 </span>            :  &quot;pcmpeqb %%mm2,%%mm2\n\t&quot; \
+<span class="lineNum">      87 </span>            :  /*mm2=t6'', mm1=t5''+(t5''!=0) \
+<span class="lineNum">      88 </span>            :    mm4=(t5''*27146+0xB500&gt;&gt;16)*/ \
+<span class="lineNum">      89 </span>            :  &quot;pcmpeqw %%mm1,%%mm0\n\t&quot; \
+<span class="lineNum">      90 </span>            :  &quot;psrad $16,%%mm4\n\t&quot; \
+<span class="lineNum">      91 </span>            :  &quot;psubw %%mm2,%%mm0\n\t&quot; \
+<span class="lineNum">      92 </span>            :  &quot;movq &quot;_r3&quot;(%[y]),%%mm2\n\t&quot; \
+<span class="lineNum">      93 </span>            :  &quot;psrad $16,%%mm5\n\t&quot; \
+<span class="lineNum">      94 </span>            :  &quot;paddw %%mm0,%%mm1\n\t&quot; \
+<span class="lineNum">      95 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">      96 </span>            :  /*mm4=s=(t5''*27146+0xB500&gt;&gt;16)+t5''+(t5''!=0)&gt;&gt;1*/ \
+<span class="lineNum">      97 </span>            :  &quot;paddw %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">      98 </span>            :  &quot;movq &quot;_r7&quot;(%[y]),%%mm0\n\t&quot; \
+<span class="lineNum">      99 </span>            :  &quot;psraw $1,%%mm4\n\t&quot; \
+<span class="lineNum">     100 </span>            :  &quot;movq %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     101 </span>            :  /*mm3=t4''=t4'+s*/ \
+<span class="lineNum">     102 </span>            :  &quot;paddw %%mm4,%%mm3\n\t&quot; \
+<span class="lineNum">     103 </span>            :  /*mm1=t5'''=t4'-s*/ \
+<span class="lineNum">     104 </span>            :  &quot;psubw %%mm4,%%mm1\n\t&quot; \
+<span class="lineNum">     105 </span>            :  /*mm1=0, mm3={-1}x4 \
+<span class="lineNum">     106 </span>            :    mm5:mm4=t6''*27146+0xB500*/ \
+<span class="lineNum">     107 </span>            :  &quot;movq %%mm2,%%mm4\n\t&quot; \
+<span class="lineNum">     108 </span>            :  &quot;movq %%mm2,%%mm5\n\t&quot; \
+<span class="lineNum">     109 </span>            :  &quot;punpcklwd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     110 </span>            :  &quot;movq %%mm1,&quot;_r5&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     111 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     112 </span>            :  &quot;movq %%mm3,&quot;_r1&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     113 </span>            :  &quot;punpckhwd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     114 </span>            :  &quot;pxor %%mm1,%%mm1\n\t&quot; \
+<span class="lineNum">     115 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">     116 </span>            :  &quot;pcmpeqb %%mm3,%%mm3\n\t&quot; \
+<span class="lineNum">     117 </span>            :  /*mm2=t6''+(t6''!=0), mm4=(t6''*27146+0xB500&gt;&gt;16)*/ \
+<span class="lineNum">     118 </span>            :  &quot;psrad $16,%%mm4\n\t&quot; \
+<span class="lineNum">     119 </span>            :  &quot;pcmpeqw %%mm2,%%mm1\n\t&quot; \
+<span class="lineNum">     120 </span>            :  &quot;psrad $16,%%mm5\n\t&quot; \
+<span class="lineNum">     121 </span>            :  &quot;psubw %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     122 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     123 </span>            :  &quot;paddw %%mm1,%%mm2\n\t&quot; \
+<span class="lineNum">     124 </span>            :  /*mm1=t1'' \
+<span class="lineNum">     125 </span>            :    mm4=s=(t6''*27146+0xB500&gt;&gt;16)+t6''+(t6''!=0)&gt;&gt;1*/ \
+<span class="lineNum">     126 </span>            :  &quot;paddw %%mm2,%%mm4\n\t&quot; \
+<span class="lineNum">     127 </span>            :  &quot;movq &quot;_r4&quot;(%[y]),%%mm1\n\t&quot; \
+<span class="lineNum">     128 </span>            :  &quot;psraw $1,%%mm4\n\t&quot; \
+<span class="lineNum">     129 </span>            :  &quot;movq %%mm0,%%mm2\n\t&quot; \
+<span class="lineNum">     130 </span>            :  /*mm7={54491-0x7FFF,0x7FFF}x2 \
+<span class="lineNum">     131 </span>            :    mm0=t7''=t7'+s*/ \
+<span class="lineNum">     132 </span>            :  &quot;paddw %%mm4,%%mm0\n\t&quot; \
+<span class="lineNum">     133 </span>            :  /*mm2=t6'''=t7'-s*/ \
+<span class="lineNum">     134 </span>            :  &quot;psubw %%mm4,%%mm2\n\t&quot; \
+<span class="lineNum">     135 </span>            :  /*Stage 4:*/ \
+<span class="lineNum">     136 </span>            :  /*mm0=0, mm2=t0'' \
+<span class="lineNum">     137 </span>            :    mm5:mm4=t1''*27146+0xB500*/ \
+<span class="lineNum">     138 </span>            :  &quot;movq %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     139 </span>            :  &quot;movq %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     140 </span>            :  &quot;punpcklwd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     141 </span>            :  &quot;movq %%mm2,&quot;_r3&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     142 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     143 </span>            :  &quot;movq &quot;_r0&quot;(%[y]),%%mm2\n\t&quot; \
+<span class="lineNum">     144 </span>            :  &quot;punpckhwd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     145 </span>            :  &quot;movq %%mm0,&quot;_r7&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     146 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">     147 </span>            :  &quot;pxor %%mm0,%%mm0\n\t&quot; \
+<span class="lineNum">     148 </span>            :  /*mm7={27146,0x4000&gt;&gt;1}x2 \
+<span class="lineNum">     149 </span>            :    mm0=s=(t1''*27146+0xB500&gt;&gt;16)+t1''+(t1''!=0)*/ \
+<span class="lineNum">     150 </span>            :  &quot;psrad $16,%%mm4\n\t&quot; \
+<span class="lineNum">     151 </span>            :  &quot;mov $0x20006A0A,%[a]\n\t&quot; \
+<span class="lineNum">     152 </span>            :  &quot;pcmpeqw %%mm1,%%mm0\n\t&quot; \
+<span class="lineNum">     153 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     154 </span>            :  &quot;psrad $16,%%mm5\n\t&quot; \
+<span class="lineNum">     155 </span>            :  &quot;psubw %%mm3,%%mm0\n\t&quot; \
+<span class="lineNum">     156 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     157 </span>            :  &quot;paddw %%mm1,%%mm0\n\t&quot; \
+<span class="lineNum">     158 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     159 </span>            :  &quot;paddw %%mm4,%%mm0\n\t&quot; \
+<span class="lineNum">     160 </span>            :  /*mm6={0x00000E3D}x2 \
+<span class="lineNum">     161 </span>            :    mm1=-(t0''==0), mm5:mm4=t0''*27146+0x4000*/ \
+<span class="lineNum">     162 </span>            :  &quot;movq %%mm2,%%mm4\n\t&quot; \
+<span class="lineNum">     163 </span>            :  &quot;movq %%mm2,%%mm5\n\t&quot; \
+<span class="lineNum">     164 </span>            :  &quot;punpcklwd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     165 </span>            :  &quot;mov $0x0E3D,%[a]\n\t&quot; \
+<span class="lineNum">     166 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     167 </span>            :  &quot;punpckhwd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     168 </span>            :  &quot;movd %[a],%%mm6\n\t&quot; \
+<span class="lineNum">     169 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">     170 </span>            :  &quot;pxor %%mm1,%%mm1\n\t&quot; \
+<span class="lineNum">     171 </span>            :  &quot;punpckldq %%mm6,%%mm6\n\t&quot; \
+<span class="lineNum">     172 </span>            :  &quot;pcmpeqw %%mm2,%%mm1\n\t&quot; \
+<span class="lineNum">     173 </span>            :  /*mm4=r=(t0''*27146+0x4000&gt;&gt;16)+t0''+(t0''!=0)*/ \
+<span class="lineNum">     174 </span>            :  &quot;psrad $16,%%mm4\n\t&quot; \
+<span class="lineNum">     175 </span>            :  &quot;psubw %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     176 </span>            :  &quot;psrad $16,%%mm5\n\t&quot; \
+<span class="lineNum">     177 </span>            :  &quot;paddw %%mm1,%%mm2\n\t&quot; \
+<span class="lineNum">     178 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     179 </span>            :  &quot;movq &quot;_r5&quot;(%[y]),%%mm1\n\t&quot; \
+<span class="lineNum">     180 </span>            :  &quot;paddw %%mm2,%%mm4\n\t&quot; \
+<span class="lineNum">     181 </span>            :  /*mm2=t6'', mm0=_y[0]=u=r+s&gt;&gt;1 \
+<span class="lineNum">     182 </span>            :    The naive implementation could cause overflow, so we use \
+<span class="lineNum">     183 </span>            :     u=(r&amp;s)+((r^s)&gt;&gt;1).*/ \
+<span class="lineNum">     184 </span>            :  &quot;movq &quot;_r3&quot;(%[y]),%%mm2\n\t&quot; \
+<span class="lineNum">     185 </span>            :  &quot;movq %%mm0,%%mm7\n\t&quot; \
+<span class="lineNum">     186 </span>            :  &quot;pxor %%mm4,%%mm0\n\t&quot; \
+<span class="lineNum">     187 </span>            :  &quot;pand %%mm4,%%mm7\n\t&quot; \
+<span class="lineNum">     188 </span>            :  &quot;psraw $1,%%mm0\n\t&quot; \
+<span class="lineNum">     189 </span>            :  &quot;mov $0x7FFF54DC,%[a]\n\t&quot; \
+<span class="lineNum">     190 </span>            :  &quot;paddw %%mm7,%%mm0\n\t&quot; \
+<span class="lineNum">     191 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     192 </span>            :  /*mm7={54491-0x7FFF,0x7FFF}x2 \
+<span class="lineNum">     193 </span>            :    mm4=_y[4]=v=r-u*/ \
+<span class="lineNum">     194 </span>            :  &quot;psubw %%mm0,%%mm4\n\t&quot; \
+<span class="lineNum">     195 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     196 </span>            :  &quot;movq %%mm4,&quot;_r4&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     197 </span>            :  /*mm0=0, mm7={36410}x4 \
+<span class="lineNum">     198 </span>            :    mm1=(t5'''!=0), mm5:mm4=54491*t5'''+0x0E3D*/ \
+<span class="lineNum">     199 </span>            :  &quot;movq %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     200 </span>            :  &quot;movq %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     201 </span>            :  &quot;punpcklwd %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     202 </span>            :  &quot;mov $0x8E3A8E3A,%[a]\n\t&quot; \
+<span class="lineNum">     203 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     204 </span>            :  &quot;movq %%mm0,&quot;_r0&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     205 </span>            :  &quot;punpckhwd %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     206 </span>            :  &quot;pxor %%mm0,%%mm0\n\t&quot; \
+<span class="lineNum">     207 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">     208 </span>            :  &quot;pcmpeqw %%mm0,%%mm1\n\t&quot; \
+<span class="lineNum">     209 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     210 </span>            :  &quot;psubw %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     211 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     212 </span>            :  &quot;paddd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     213 </span>            :  &quot;paddd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     214 </span>            :  /*mm0=0 \
+<span class="lineNum">     215 </span>            :    mm3:mm1=36410*t6'''+((t5'''!=0)&lt;&lt;16)*/ \
+<span class="lineNum">     216 </span>            :  &quot;movq %%mm2,%%mm6\n\t&quot; \
+<span class="lineNum">     217 </span>            :  &quot;movq %%mm2,%%mm3\n\t&quot; \
+<span class="lineNum">     218 </span>            :  &quot;pmulhw %%mm7,%%mm6\n\t&quot; \
+<span class="lineNum">     219 </span>            :  &quot;paddw %%mm2,%%mm1\n\t&quot; \
+<span class="lineNum">     220 </span>            :  &quot;pmullw %%mm7,%%mm3\n\t&quot; \
+<span class="lineNum">     221 </span>            :  &quot;pxor %%mm0,%%mm0\n\t&quot; \
+<span class="lineNum">     222 </span>            :  &quot;paddw %%mm1,%%mm6\n\t&quot; \
+<span class="lineNum">     223 </span>            :  &quot;movq %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     224 </span>            :  &quot;punpckhwd %%mm6,%%mm3\n\t&quot; \
+<span class="lineNum">     225 </span>            :  &quot;punpcklwd %%mm6,%%mm1\n\t&quot; \
+<span class="lineNum">     226 </span>            :  /*mm3={-1}x4, mm6={1}x4 \
+<span class="lineNum">     227 </span>            :    mm4=_y[5]=u=(54491*t5'''+36410*t6'''+0x0E3D&gt;&gt;16)+(t5'''!=0)*/ \
+<span class="lineNum">     228 </span>            :  &quot;paddd %%mm3,%%mm5\n\t&quot; \
+<span class="lineNum">     229 </span>            :  &quot;paddd %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     230 </span>            :  &quot;psrad $16,%%mm5\n\t&quot; \
+<span class="lineNum">     231 </span>            :  &quot;pxor %%mm6,%%mm6\n\t&quot; \
+<span class="lineNum">     232 </span>            :  &quot;psrad $16,%%mm4\n\t&quot; \
+<span class="lineNum">     233 </span>            :  &quot;pcmpeqb %%mm3,%%mm3\n\t&quot; \
+<span class="lineNum">     234 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     235 </span>            :  &quot;psubw %%mm3,%%mm6\n\t&quot; \
+<span class="lineNum">     236 </span>            :  /*mm1=t7'', mm7={26568,0x3400}x2 \
+<span class="lineNum">     237 </span>            :    mm2=s=t6'''-(36410*u&gt;&gt;16)*/ \
+<span class="lineNum">     238 </span>            :  &quot;movq %%mm4,%%mm1\n\t&quot; \
+<span class="lineNum">     239 </span>            :  &quot;mov $0x340067C8,%[a]\n\t&quot; \
+<span class="lineNum">     240 </span>            :  &quot;pmulhw %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     241 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     242 </span>            :  &quot;movq %%mm1,&quot;_r5&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     243 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     244 </span>            :  &quot;paddw %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     245 </span>            :  &quot;movq &quot;_r7&quot;(%[y]),%%mm1\n\t&quot; \
+<span class="lineNum">     246 </span>            :  &quot;psubw %%mm4,%%mm2\n\t&quot; \
+<span class="lineNum">     247 </span>            :  /*mm6={0x00007B1B}x2 \
+<span class="lineNum">     248 </span>            :    mm0=(s!=0), mm5:mm4=s*26568+0x3400*/ \
+<span class="lineNum">     249 </span>            :  &quot;movq %%mm2,%%mm4\n\t&quot; \
+<span class="lineNum">     250 </span>            :  &quot;movq %%mm2,%%mm5\n\t&quot; \
+<span class="lineNum">     251 </span>            :  &quot;punpcklwd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     252 </span>            :  &quot;pcmpeqw %%mm2,%%mm0\n\t&quot; \
+<span class="lineNum">     253 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     254 </span>            :  &quot;mov $0x7B1B,%[a]\n\t&quot; \
+<span class="lineNum">     255 </span>            :  &quot;punpckhwd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     256 </span>            :  &quot;movd %[a],%%mm6\n\t&quot; \
+<span class="lineNum">     257 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">     258 </span>            :  &quot;psubw %%mm3,%%mm0\n\t&quot; \
+<span class="lineNum">     259 </span>            :  &quot;punpckldq %%mm6,%%mm6\n\t&quot; \
+<span class="lineNum">     260 </span>            :  /*mm7={64277-0x7FFF,0x7FFF}x2 \
+<span class="lineNum">     261 </span>            :    mm2=_y[3]=v=(s*26568+0x3400&gt;&gt;17)+s+(s!=0)*/ \
+<span class="lineNum">     262 </span>            :  &quot;psrad $17,%%mm4\n\t&quot; \
+<span class="lineNum">     263 </span>            :  &quot;paddw %%mm0,%%mm2\n\t&quot; \
+<span class="lineNum">     264 </span>            :  &quot;psrad $17,%%mm5\n\t&quot; \
+<span class="lineNum">     265 </span>            :  &quot;mov $0x7FFF7B16,%[a]\n\t&quot; \
+<span class="lineNum">     266 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     267 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     268 </span>            :  &quot;paddw %%mm4,%%mm2\n\t&quot; \
+<span class="lineNum">     269 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     270 </span>            :  /*mm0=0, mm7={12785}x4 \
+<span class="lineNum">     271 </span>            :    mm1=(t7''!=0), mm2=t4'', mm5:mm4=64277*t7''+0x7B1B*/ \
+<span class="lineNum">     272 </span>            :  &quot;movq %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     273 </span>            :  &quot;movq %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     274 </span>            :  &quot;movq %%mm2,&quot;_r3&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     275 </span>            :  &quot;punpcklwd %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     276 </span>            :  &quot;movq &quot;_r1&quot;(%[y]),%%mm2\n\t&quot; \
+<span class="lineNum">     277 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     278 </span>            :  &quot;mov $0x31F131F1,%[a]\n\t&quot; \
+<span class="lineNum">     279 </span>            :  &quot;punpckhwd %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     280 </span>            :  &quot;pxor %%mm0,%%mm0\n\t&quot; \
+<span class="lineNum">     281 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">     282 </span>            :  &quot;pcmpeqw %%mm0,%%mm1\n\t&quot; \
+<span class="lineNum">     283 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     284 </span>            :  &quot;psubw %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     285 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     286 </span>            :  &quot;paddd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     287 </span>            :  &quot;paddd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     288 </span>            :  /*mm3:mm1=12785*t4'''+((t7''!=0)&lt;&lt;16)*/ \
+<span class="lineNum">     289 </span>            :  &quot;movq %%mm2,%%mm6\n\t&quot; \
+<span class="lineNum">     290 </span>            :  &quot;movq %%mm2,%%mm3\n\t&quot; \
+<span class="lineNum">     291 </span>            :  &quot;pmulhw %%mm7,%%mm6\n\t&quot; \
+<span class="lineNum">     292 </span>            :  &quot;pmullw %%mm7,%%mm3\n\t&quot; \
+<span class="lineNum">     293 </span>            :  &quot;paddw %%mm1,%%mm6\n\t&quot; \
+<span class="lineNum">     294 </span>            :  &quot;movq %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     295 </span>            :  &quot;punpckhwd %%mm6,%%mm3\n\t&quot; \
+<span class="lineNum">     296 </span>            :  &quot;punpcklwd %%mm6,%%mm1\n\t&quot; \
+<span class="lineNum">     297 </span>            :  /*mm3={-1}x4, mm6={1}x4 \
+<span class="lineNum">     298 </span>            :    mm4=_y[1]=u=(12785*t4'''+64277*t7''+0x7B1B&gt;&gt;16)+(t7''!=0)*/ \
+<span class="lineNum">     299 </span>            :  &quot;paddd %%mm3,%%mm5\n\t&quot; \
+<span class="lineNum">     300 </span>            :  &quot;paddd %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     301 </span>            :  &quot;psrad $16,%%mm5\n\t&quot; \
+<span class="lineNum">     302 </span>            :  &quot;pxor %%mm6,%%mm6\n\t&quot; \
+<span class="lineNum">     303 </span>            :  &quot;psrad $16,%%mm4\n\t&quot; \
+<span class="lineNum">     304 </span>            :  &quot;pcmpeqb %%mm3,%%mm3\n\t&quot; \
+<span class="lineNum">     305 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     306 </span>            :  &quot;psubw %%mm3,%%mm6\n\t&quot; \
+<span class="lineNum">     307 </span>            :  /*mm1=t3'', mm7={20539,0x3000}x2 \
+<span class="lineNum">     308 </span>            :    mm4=s=(12785*u&gt;&gt;16)-t4''*/ \
+<span class="lineNum">     309 </span>            :  &quot;movq %%mm4,&quot;_r1&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     310 </span>            :  &quot;pmulhw %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     311 </span>            :  &quot;mov $0x3000503B,%[a]\n\t&quot; \
+<span class="lineNum">     312 </span>            :  &quot;movq &quot;_r6&quot;(%[y]),%%mm1\n\t&quot; \
+<span class="lineNum">     313 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     314 </span>            :  &quot;psubw %%mm2,%%mm4\n\t&quot; \
+<span class="lineNum">     315 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     316 </span>            :  /*mm6={0x00006CB7}x2 \
+<span class="lineNum">     317 </span>            :    mm0=(s!=0), mm5:mm4=s*20539+0x3000*/ \
+<span class="lineNum">     318 </span>            :  &quot;movq %%mm4,%%mm5\n\t&quot; \
+<span class="lineNum">     319 </span>            :  &quot;movq %%mm4,%%mm2\n\t&quot; \
+<span class="lineNum">     320 </span>            :  &quot;punpcklwd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     321 </span>            :  &quot;pcmpeqw %%mm2,%%mm0\n\t&quot; \
+<span class="lineNum">     322 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     323 </span>            :  &quot;mov $0x6CB7,%[a]\n\t&quot; \
+<span class="lineNum">     324 </span>            :  &quot;punpckhwd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     325 </span>            :  &quot;movd %[a],%%mm6\n\t&quot; \
+<span class="lineNum">     326 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">     327 </span>            :  &quot;psubw %%mm3,%%mm0\n\t&quot; \
+<span class="lineNum">     328 </span>            :  &quot;punpckldq %%mm6,%%mm6\n\t&quot; \
+<span class="lineNum">     329 </span>            :  /*mm7={60547-0x7FFF,0x7FFF}x2 \
+<span class="lineNum">     330 </span>            :    mm2=_y[7]=v=(s*20539+0x3000&gt;&gt;20)+s+(s!=0)*/ \
+<span class="lineNum">     331 </span>            :  &quot;psrad $20,%%mm4\n\t&quot; \
+<span class="lineNum">     332 </span>            :  &quot;paddw %%mm0,%%mm2\n\t&quot; \
+<span class="lineNum">     333 </span>            :  &quot;psrad $20,%%mm5\n\t&quot; \
+<span class="lineNum">     334 </span>            :  &quot;mov $0x7FFF6C84,%[a]\n\t&quot; \
+<span class="lineNum">     335 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     336 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     337 </span>            :  &quot;paddw %%mm4,%%mm2\n\t&quot; \
+<span class="lineNum">     338 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     339 </span>            :  /*mm0=0, mm7={25080}x4 \
+<span class="lineNum">     340 </span>            :    mm2=t2'', mm5:mm4=60547*t3''+0x6CB7*/ \
+<span class="lineNum">     341 </span>            :  &quot;movq %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     342 </span>            :  &quot;movq %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     343 </span>            :  &quot;movq %%mm2,&quot;_r7&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     344 </span>            :  &quot;punpcklwd %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     345 </span>            :  &quot;movq &quot;_r2&quot;(%[y]),%%mm2\n\t&quot; \
+<span class="lineNum">     346 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     347 </span>            :  &quot;mov $0x61F861F8,%[a]\n\t&quot; \
+<span class="lineNum">     348 </span>            :  &quot;punpckhwd %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     349 </span>            :  &quot;pxor %%mm0,%%mm0\n\t&quot; \
+<span class="lineNum">     350 </span>            :  &quot;pmaddwd %%mm7,%%mm5\n\t&quot; \
+<span class="lineNum">     351 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     352 </span>            :  &quot;pcmpeqw %%mm0,%%mm1\n\t&quot; \
+<span class="lineNum">     353 </span>            :  &quot;psubw %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     354 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     355 </span>            :  &quot;paddd %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     356 </span>            :  &quot;paddd %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     357 </span>            :  /*mm3:mm1=25080*t2''+((t3''!=0)&lt;&lt;16)*/ \
+<span class="lineNum">     358 </span>            :  &quot;movq %%mm2,%%mm6\n\t&quot; \
+<span class="lineNum">     359 </span>            :  &quot;movq %%mm2,%%mm3\n\t&quot; \
+<span class="lineNum">     360 </span>            :  &quot;pmulhw %%mm7,%%mm6\n\t&quot; \
+<span class="lineNum">     361 </span>            :  &quot;pmullw %%mm7,%%mm3\n\t&quot; \
+<span class="lineNum">     362 </span>            :  &quot;paddw %%mm1,%%mm6\n\t&quot; \
+<span class="lineNum">     363 </span>            :  &quot;movq %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     364 </span>            :  &quot;punpckhwd %%mm6,%%mm3\n\t&quot; \
+<span class="lineNum">     365 </span>            :  &quot;punpcklwd %%mm6,%%mm1\n\t&quot; \
+<span class="lineNum">     366 </span>            :  /*mm1={-1}x4 \
+<span class="lineNum">     367 </span>            :    mm4=u=(25080*t2''+60547*t3''+0x6CB7&gt;&gt;16)+(t3''!=0)*/ \
+<span class="lineNum">     368 </span>            :  &quot;paddd %%mm3,%%mm5\n\t&quot; \
+<span class="lineNum">     369 </span>            :  &quot;paddd %%mm1,%%mm4\n\t&quot; \
+<span class="lineNum">     370 </span>            :  &quot;psrad $16,%%mm5\n\t&quot; \
+<span class="lineNum">     371 </span>            :  &quot;mov $0x28005460,%[a]\n\t&quot; \
+<span class="lineNum">     372 </span>            :  &quot;psrad $16,%%mm4\n\t&quot; \
+<span class="lineNum">     373 </span>            :  &quot;pcmpeqb %%mm1,%%mm1\n\t&quot; \
+<span class="lineNum">     374 </span>            :  &quot;packssdw %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     375 </span>            :  /*mm5={1}x4, mm6=_y[2]=u, mm7={21600,0x2800}x2 \
+<span class="lineNum">     376 </span>            :    mm4=s=(25080*u&gt;&gt;16)-t2''*/ \
+<span class="lineNum">     377 </span>            :  &quot;movq %%mm4,%%mm6\n\t&quot; \
+<span class="lineNum">     378 </span>            :  &quot;pmulhw %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     379 </span>            :  &quot;pxor %%mm5,%%mm5\n\t&quot; \
+<span class="lineNum">     380 </span>            :  &quot;movd %[a],%%mm7\n\t&quot; \
+<span class="lineNum">     381 </span>            :  &quot;psubw %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     382 </span>            :  &quot;punpckldq %%mm7,%%mm7\n\t&quot; \
+<span class="lineNum">     383 </span>            :  &quot;psubw %%mm2,%%mm4\n\t&quot; \
+<span class="lineNum">     384 </span>            :  /*mm2=s+(s!=0) \
+<span class="lineNum">     385 </span>            :    mm4:mm3=s*21600+0x2800*/ \
+<span class="lineNum">     386 </span>            :  &quot;movq %%mm4,%%mm3\n\t&quot; \
+<span class="lineNum">     387 </span>            :  &quot;movq %%mm4,%%mm2\n\t&quot; \
+<span class="lineNum">     388 </span>            :  &quot;punpckhwd %%mm5,%%mm4\n\t&quot; \
+<span class="lineNum">     389 </span>            :  &quot;pcmpeqw %%mm2,%%mm0\n\t&quot; \
+<span class="lineNum">     390 </span>            :  &quot;pmaddwd %%mm7,%%mm4\n\t&quot; \
+<span class="lineNum">     391 </span>            :  &quot;psubw %%mm1,%%mm0\n\t&quot; \
+<span class="lineNum">     392 </span>            :  &quot;punpcklwd %%mm5,%%mm3\n\t&quot; \
+<span class="lineNum">     393 </span>            :  &quot;paddw %%mm0,%%mm2\n\t&quot; \
+<span class="lineNum">     394 </span>            :  &quot;pmaddwd %%mm7,%%mm3\n\t&quot; \
+<span class="lineNum">     395 </span>            :  /*mm0=_y[4], mm1=_y[7], mm4=_y[0], mm5=_y[5] \
+<span class="lineNum">     396 </span>            :    mm3=_y[6]=v=(s*21600+0x2800&gt;&gt;18)+s+(s!=0)*/ \
+<span class="lineNum">     397 </span>            :  &quot;movq &quot;_r4&quot;(%[y]),%%mm0\n\t&quot; \
+<span class="lineNum">     398 </span>            :  &quot;psrad $18,%%mm4\n\t&quot; \
+<span class="lineNum">     399 </span>            :  &quot;movq &quot;_r5&quot;(%[y]),%%mm5\n\t&quot; \
+<span class="lineNum">     400 </span>            :  &quot;psrad $18,%%mm3\n\t&quot; \
+<span class="lineNum">     401 </span>            :  &quot;movq &quot;_r7&quot;(%[y]),%%mm1\n\t&quot; \
+<span class="lineNum">     402 </span>            :  &quot;packssdw %%mm4,%%mm3\n\t&quot; \
+<span class="lineNum">     403 </span>            :  &quot;movq &quot;_r0&quot;(%[y]),%%mm4\n\t&quot; \
+<span class="lineNum">     404 </span>            :  &quot;paddw %%mm2,%%mm3\n\t&quot; \
+<span class="lineNum">     405 </span>            : 
+<span class="lineNum">     406 </span>            : /*On input, mm4=_y[0], mm6=_y[2], mm0=_y[4], mm5=_y[5], mm3=_y[6], mm1=_y[7].
+<span class="lineNum">     407 </span>            :   On output, {_y[4],mm1,mm2,mm3} contains the transpose of _y[4...7] and
+<span class="lineNum">     408 </span>            :    {mm4,mm5,mm6,mm7} contains the transpose of _y[0...3].*/
+<span class="lineNum">     409 </span>            : # define OC_TRANSPOSE8x4(_r0,_r1,_r2,_r3,_r4,_r5,_r6,_r7) \
+<span class="lineNum">     410 </span>            :  &quot;#OC_TRANSPOSE8x4\n\t&quot; \
+<span class="lineNum">     411 </span>            :  /*First 4x4 transpose:*/ \
+<span class="lineNum">     412 </span>            :  /*mm0 = e3 e2 e1 e0 \
+<span class="lineNum">     413 </span>            :    mm5 = f3 f2 f1 f0 \
+<span class="lineNum">     414 </span>            :    mm3 = g3 g2 g1 g0 \
+<span class="lineNum">     415 </span>            :    mm1 = h3 h2 h1 h0*/ \
+<span class="lineNum">     416 </span>            :  &quot;movq %%mm0,%%mm2\n\t&quot; \
+<span class="lineNum">     417 </span>            :  &quot;punpcklwd %%mm5,%%mm0\n\t&quot; \
+<span class="lineNum">     418 </span>            :  &quot;punpckhwd %%mm5,%%mm2\n\t&quot; \
+<span class="lineNum">     419 </span>            :  &quot;movq %%mm3,%%mm5\n\t&quot; \
+<span class="lineNum">     420 </span>            :  &quot;punpcklwd %%mm1,%%mm3\n\t&quot; \
+<span class="lineNum">     421 </span>            :  &quot;punpckhwd %%mm1,%%mm5\n\t&quot; \
+<span class="lineNum">     422 </span>            :  /*mm0 = f1 e1 f0 e0 \
+<span class="lineNum">     423 </span>            :    mm2 = f3 e3 f2 e2 \
+<span class="lineNum">     424 </span>            :    mm3 = h1 g1 h0 g0 \
+<span class="lineNum">     425 </span>            :    mm5 = h3 g3 h2 g2*/ \
+<span class="lineNum">     426 </span>            :  &quot;movq %%mm0,%%mm1\n\t&quot; \
+<span class="lineNum">     427 </span>            :  &quot;punpckldq %%mm3,%%mm0\n\t&quot; \
+<span class="lineNum">     428 </span>            :  &quot;movq %%mm0,&quot;_r4&quot;(%[y])\n\t&quot; \
+<span class="lineNum">     429 </span>            :  &quot;punpckhdq %%mm3,%%mm1\n\t&quot; \
+<span class="lineNum">     430 </span>            :  &quot;movq &quot;_r1&quot;(%[y]),%%mm0\n\t&quot; \
+<span class="lineNum">     431 </span>            :  &quot;movq %%mm2,%%mm3\n\t&quot; \
+<span class="lineNum">     432 </span>            :  &quot;punpckldq %%mm5,%%mm2\n\t&quot; \
+<span class="lineNum">     433 </span>            :  &quot;punpckhdq %%mm5,%%mm3\n\t&quot; \
+<span class="lineNum">     434 </span>            :  &quot;movq &quot;_r3&quot;(%[y]),%%mm5\n\t&quot; \
+<span class="lineNum">     435 </span>            :  /*_y[4] = h0 g0 f0 e0 \
+<span class="lineNum">     436 </span>            :     mm1  = h1 g1 f1 e1 \
+<span class="lineNum">     437 </span>            :     mm2  = h2 g2 f2 e2 \
+<span class="lineNum">     438 </span>            :     mm3  = h3 g3 f3 e3*/ \
+<span class="lineNum">     439 </span>            :  /*Second 4x4 transpose:*/ \
+<span class="lineNum">     440 </span>            :  /*mm4 = a3 a2 a1 a0 \
+<span class="lineNum">     441 </span>            :    mm0 = b3 b2 b1 b0 \
+<span class="lineNum">     442 </span>            :    mm6 = c3 c2 c1 c0 \
+<span class="lineNum">     443 </span>            :    mm5 = d3 d2 d1 d0*/ \
+<span class="lineNum">     444 </span>            :  &quot;movq %%mm4,%%mm7\n\t&quot; \
+<span class="lineNum">     445 </span>            :  &quot;punpcklwd %%mm0,%%mm4\n\t&quot; \
+<span class="lineNum">     446 </span>            :  &quot;punpckhwd %%mm0,%%mm7\n\t&quot; \
+<span class="lineNum">     447 </span>            :  &quot;movq %%mm6,%%mm0\n\t&quot; \
+<span class="lineNum">     448 </span>            :  &quot;punpcklwd %%mm5,%%mm6\n\t&quot; \
+<span class="lineNum">     449 </span>            :  &quot;punpckhwd %%mm5,%%mm0\n\t&quot; \
+<span class="lineNum">     450 </span>            :  /*mm4 = b1 a1 b0 a0 \
+<span class="lineNum">     451 </span>            :    mm7 = b3 a3 b2 a2 \
+<span class="lineNum">     452 </span>            :    mm6 = d1 c1 d0 c0 \
+<span class="lineNum">     453 </span>            :    mm0 = d3 c3 d2 c2*/ \
+<span class="lineNum">     454 </span>            :  &quot;movq %%mm4,%%mm5\n\t&quot; \
+<span class="lineNum">     455 </span>            :  &quot;punpckldq %%mm6,%%mm4\n\t&quot; \
+<span class="lineNum">     456 </span>            :  &quot;punpckhdq %%mm6,%%mm5\n\t&quot; \
+<span class="lineNum">     457 </span>            :  &quot;movq %%mm7,%%mm6\n\t&quot; \
+<span class="lineNum">     458 </span>            :  &quot;punpckhdq %%mm0,%%mm7\n\t&quot; \
+<span class="lineNum">     459 </span>            :  &quot;punpckldq %%mm0,%%mm6\n\t&quot; \
+<span class="lineNum">     460 </span>            :  /*mm4 = d0 c0 b0 a0 \
+<span class="lineNum">     461 </span>            :    mm5 = d1 c1 b1 a1 \
+<span class="lineNum">     462 </span>            :    mm6 = d2 c2 b2 a2 \
+<span class="lineNum">     463 </span>            :    mm7 = d3 c3 b3 a3*/ \
+<a name="464"><span class="lineNum">     464 </span>            : </a>
+<span class="lineNum">     465 </span>            : /*MMX implementation of the fDCT.*/
+<span class="lineNum">     466 </span><span class="lineNoCov">          0 : void oc_enc_fdct8x8_mmxext(ogg_int16_t _y[64],const ogg_int16_t _x[64]){</span>
+<span class="lineNum">     467 </span>            :   OC_ALIGN8(ogg_int16_t buf[64]);
+<span class="lineNum">     468 </span>            :   ptrdiff_t   a;
+<span class="lineNum">     469 </span><span class="lineNoCov">          0 :   __asm__ __volatile__(</span>
+<span class="lineNum">     470 </span>            :     /*Add two extra bits of working precision to improve accuracy; any more and
+<span class="lineNum">     471 </span>            :        we could overflow.*/
+<span class="lineNum">     472 </span>            :     /*We also add biases to correct for some systematic error that remains in
+<span class="lineNum">     473 </span>            :        the full fDCT-&gt;iDCT round trip.*/
+<span class="lineNum">     474 </span>            :     &quot;movq 0x00(%[x]),%%mm0\n\t&quot;
+<span class="lineNum">     475 </span>            :     &quot;movq 0x10(%[x]),%%mm1\n\t&quot;
+<span class="lineNum">     476 </span>            :     &quot;movq 0x20(%[x]),%%mm2\n\t&quot;
+<span class="lineNum">     477 </span>            :     &quot;movq 0x30(%[x]),%%mm3\n\t&quot;
+<span class="lineNum">     478 </span>            :     &quot;pcmpeqb %%mm4,%%mm4\n\t&quot;
+<span class="lineNum">     479 </span>            :     &quot;pxor %%mm7,%%mm7\n\t&quot;
+<span class="lineNum">     480 </span>            :     &quot;movq %%mm0,%%mm5\n\t&quot;
+<span class="lineNum">     481 </span>            :     &quot;psllw $2,%%mm0\n\t&quot;
+<span class="lineNum">     482 </span>            :     &quot;pcmpeqw %%mm7,%%mm5\n\t&quot;
+<span class="lineNum">     483 </span>            :     &quot;movq 0x70(%[x]),%%mm7\n\t&quot;
+<span class="lineNum">     484 </span>            :     &quot;psllw $2,%%mm1\n\t&quot;
+<span class="lineNum">     485 </span>            :     &quot;psubw %%mm4,%%mm5\n\t&quot;
+<span class="lineNum">     486 </span>            :     &quot;psllw $2,%%mm2\n\t&quot;
+<span class="lineNum">     487 </span>            :     &quot;mov $1,%[a]\n\t&quot;
+<span class="lineNum">     488 </span>            :     &quot;pslld $16,%%mm5\n\t&quot;
+<span class="lineNum">     489 </span>            :     &quot;movd %[a],%%mm6\n\t&quot;
+<span class="lineNum">     490 </span>            :     &quot;psllq $16,%%mm5\n\t&quot;
+<span class="lineNum">     491 </span>            :     &quot;mov $0x10001,%[a]\n\t&quot;
+<span class="lineNum">     492 </span>            :     &quot;psllw $2,%%mm3\n\t&quot;
+<span class="lineNum">     493 </span>            :     &quot;movd %[a],%%mm4\n\t&quot;
+<span class="lineNum">     494 </span>            :     &quot;punpckhwd %%mm6,%%mm5\n\t&quot;
+<span class="lineNum">     495 </span>            :     &quot;psubw %%mm6,%%mm1\n\t&quot;
+<span class="lineNum">     496 </span>            :     &quot;movq 0x60(%[x]),%%mm6\n\t&quot;
+<span class="lineNum">     497 </span>            :     &quot;paddw %%mm5,%%mm0\n\t&quot;
+<span class="lineNum">     498 </span>            :     &quot;movq 0x50(%[x]),%%mm5\n\t&quot;
+<span class="lineNum">     499 </span>            :     &quot;paddw %%mm4,%%mm0\n\t&quot;
+<span class="lineNum">     500 </span>            :     &quot;movq 0x40(%[x]),%%mm4\n\t&quot;
+<span class="lineNum">     501 </span>            :     /*We inline stage1 of the transform here so we can get better instruction
+<span class="lineNum">     502 </span>            :        scheduling with the shifts.*/
+<span class="lineNum">     503 </span>            :     /*mm0=t7'=t0-t7*/
+<span class="lineNum">     504 </span>            :     &quot;psllw $2,%%mm7\n\t&quot;
+<span class="lineNum">     505 </span>            :     &quot;psubw %%mm7,%%mm0\n\t&quot;
+<span class="lineNum">     506 </span>            :     &quot;psllw $2,%%mm6\n\t&quot;
+<span class="lineNum">     507 </span>            :     &quot;paddw %%mm7,%%mm7\n\t&quot;
+<span class="lineNum">     508 </span>            :     /*mm1=t6'=t1-t6*/
+<span class="lineNum">     509 </span>            :     &quot;psllw $2,%%mm5\n\t&quot;
+<span class="lineNum">     510 </span>            :     &quot;psubw %%mm6,%%mm1\n\t&quot;
+<span class="lineNum">     511 </span>            :     &quot;psllw $2,%%mm4\n\t&quot;
+<span class="lineNum">     512 </span>            :     &quot;paddw %%mm6,%%mm6\n\t&quot;
+<span class="lineNum">     513 </span>            :     /*mm2=t5'=t2-t5*/
+<span class="lineNum">     514 </span>            :     &quot;psubw %%mm5,%%mm2\n\t&quot;
+<span class="lineNum">     515 </span>            :     &quot;paddw %%mm5,%%mm5\n\t&quot;
+<span class="lineNum">     516 </span>            :     /*mm3=t4'=t3-t4*/
+<span class="lineNum">     517 </span>            :     &quot;psubw %%mm4,%%mm3\n\t&quot;
+<span class="lineNum">     518 </span>            :     &quot;paddw %%mm4,%%mm4\n\t&quot;
+<span class="lineNum">     519 </span>            :     /*mm7=t0'=t0+t7*/
+<span class="lineNum">     520 </span>            :     &quot;paddw %%mm0,%%mm7\n\t&quot;
+<span class="lineNum">     521 </span>            :     /*mm6=t1'=t1+t6*/
+<span class="lineNum">     522 </span>            :     &quot;paddw %%mm1,%%mm6\n\t&quot;
+<span class="lineNum">     523 </span>            :     /*mm5=t2'=t2+t5*/
+<span class="lineNum">     524 </span>            :     &quot;paddw %%mm2,%%mm5\n\t&quot;
+<span class="lineNum">     525 </span>            :     /*mm4=t3'=t3+t4*/
+<span class="lineNum">     526 </span>            :     &quot;paddw %%mm3,%%mm4\n\t&quot;
+<span class="lineNum">     527 </span>            :     OC_FDCT8x4(&quot;0x00&quot;,&quot;0x10&quot;,&quot;0x20&quot;,&quot;0x30&quot;,&quot;0x40&quot;,&quot;0x50&quot;,&quot;0x60&quot;,&quot;0x70&quot;)
+<span class="lineNum">     528 </span>            :     OC_TRANSPOSE8x4(&quot;0x00&quot;,&quot;0x10&quot;,&quot;0x20&quot;,&quot;0x30&quot;,&quot;0x40&quot;,&quot;0x50&quot;,&quot;0x60&quot;,&quot;0x70&quot;)
+<span class="lineNum">     529 </span>            :     /*Swap out this 8x4 block for the next one.*/
+<span class="lineNum">     530 </span>            :     &quot;movq 0x08(%[x]),%%mm0\n\t&quot;
+<span class="lineNum">     531 </span>            :     &quot;movq %%mm7,0x30(%[y])\n\t&quot;
+<span class="lineNum">     532 </span>            :     &quot;movq 0x78(%[x]),%%mm7\n\t&quot;
+<span class="lineNum">     533 </span>            :     &quot;movq %%mm1,0x50(%[y])\n\t&quot;
+<span class="lineNum">     534 </span>            :     &quot;movq 0x18(%[x]),%%mm1\n\t&quot;
+<span class="lineNum">     535 </span>            :     &quot;movq %%mm6,0x20(%[y])\n\t&quot;
+<span class="lineNum">     536 </span>            :     &quot;movq 0x68(%[x]),%%mm6\n\t&quot;
+<span class="lineNum">     537 </span>            :     &quot;movq %%mm2,0x60(%[y])\n\t&quot;
+<span class="lineNum">     538 </span>            :     &quot;movq 0x28(%[x]),%%mm2\n\t&quot;
+<span class="lineNum">     539 </span>            :     &quot;movq %%mm5,0x10(%[y])\n\t&quot;
+<span class="lineNum">     540 </span>            :     &quot;movq 0x58(%[x]),%%mm5\n\t&quot;
+<span class="lineNum">     541 </span>            :     &quot;movq %%mm3,0x70(%[y])\n\t&quot;
+<span class="lineNum">     542 </span>            :     &quot;movq 0x38(%[x]),%%mm3\n\t&quot;
+<span class="lineNum">     543 </span>            :     /*And increase its working precision, too.*/
+<span class="lineNum">     544 </span>            :     &quot;psllw $2,%%mm0\n\t&quot;
+<span class="lineNum">     545 </span>            :     &quot;movq %%mm4,0x00(%[y])\n\t&quot;
+<span class="lineNum">     546 </span>            :     &quot;psllw $2,%%mm7\n\t&quot;
+<span class="lineNum">     547 </span>            :     &quot;movq 0x48(%[x]),%%mm4\n\t&quot;
+<span class="lineNum">     548 </span>            :     /*We inline stage1 of the transform here so we can get better instruction
+<span class="lineNum">     549 </span>            :        scheduling with the shifts.*/
+<span class="lineNum">     550 </span>            :     /*mm0=t7'=t0-t7*/
+<span class="lineNum">     551 </span>            :     &quot;psubw %%mm7,%%mm0\n\t&quot;
+<span class="lineNum">     552 </span>            :     &quot;psllw $2,%%mm1\n\t&quot;
+<span class="lineNum">     553 </span>            :     &quot;paddw %%mm7,%%mm7\n\t&quot;
+<span class="lineNum">     554 </span>            :     &quot;psllw $2,%%mm6\n\t&quot;
+<span class="lineNum">     555 </span>            :     /*mm1=t6'=t1-t6*/
+<span class="lineNum">     556 </span>            :     &quot;psubw %%mm6,%%mm1\n\t&quot;
+<span class="lineNum">     557 </span>            :     &quot;psllw $2,%%mm2\n\t&quot;
+<span class="lineNum">     558 </span>            :     &quot;paddw %%mm6,%%mm6\n\t&quot;
+<span class="lineNum">     559 </span>            :     &quot;psllw $2,%%mm5\n\t&quot;
+<span class="lineNum">     560 </span>            :     /*mm2=t5'=t2-t5*/
+<span class="lineNum">     561 </span>            :     &quot;psubw %%mm5,%%mm2\n\t&quot;
+<span class="lineNum">     562 </span>            :     &quot;psllw $2,%%mm3\n\t&quot;
+<span class="lineNum">     563 </span>            :     &quot;paddw %%mm5,%%mm5\n\t&quot;
+<span class="lineNum">     564 </span>            :     &quot;psllw $2,%%mm4\n\t&quot;
+<span class="lineNum">     565 </span>            :     /*mm3=t4'=t3-t4*/
+<span class="lineNum">     566 </span>            :     &quot;psubw %%mm4,%%mm3\n\t&quot;
+<span class="lineNum">     567 </span>            :     &quot;paddw %%mm4,%%mm4\n\t&quot;
+<span class="lineNum">     568 </span>            :     /*mm7=t0'=t0+t7*/
+<span class="lineNum">     569 </span>            :     &quot;paddw %%mm0,%%mm7\n\t&quot;
+<span class="lineNum">     570 </span>            :     /*mm6=t1'=t1+t6*/
+<span class="lineNum">     571 </span>            :     &quot;paddw %%mm1,%%mm6\n\t&quot;
+<span class="lineNum">     572 </span>            :     /*mm5=t2'=t2+t5*/
+<span class="lineNum">     573 </span>            :     &quot;paddw %%mm2,%%mm5\n\t&quot;
+<span class="lineNum">     574 </span>            :     /*mm4=t3'=t3+t4*/
+<span class="lineNum">     575 </span>            :     &quot;paddw %%mm3,%%mm4\n\t&quot;
+<span class="lineNum">     576 </span>            :     OC_FDCT8x4(&quot;0x08&quot;,&quot;0x18&quot;,&quot;0x28&quot;,&quot;0x38&quot;,&quot;0x48&quot;,&quot;0x58&quot;,&quot;0x68&quot;,&quot;0x78&quot;)
+<span class="lineNum">     577 </span>            :     OC_TRANSPOSE8x4(&quot;0x08&quot;,&quot;0x18&quot;,&quot;0x28&quot;,&quot;0x38&quot;,&quot;0x48&quot;,&quot;0x58&quot;,&quot;0x68&quot;,&quot;0x78&quot;)
+<span class="lineNum">     578 </span>            :     /*Here the first 4x4 block of output from the last transpose is the second
+<span class="lineNum">     579 </span>            :        4x4 block of input for the next transform.
+<span class="lineNum">     580 </span>            :       We have cleverly arranged that it already be in the appropriate place,
+<span class="lineNum">     581 </span>            :        so we only have to do half the stores and loads.*/
+<span class="lineNum">     582 </span>            :     &quot;movq 0x00(%[y]),%%mm0\n\t&quot;
+<span class="lineNum">     583 </span>            :     &quot;movq %%mm1,0x58(%[y])\n\t&quot;
+<span class="lineNum">     584 </span>            :     &quot;movq 0x10(%[y]),%%mm1\n\t&quot;
+<span class="lineNum">     585 </span>            :     &quot;movq %%mm2,0x68(%[y])\n\t&quot;
+<span class="lineNum">     586 </span>            :     &quot;movq 0x20(%[y]),%%mm2\n\t&quot;
+<span class="lineNum">     587 </span>            :     &quot;movq %%mm3,0x78(%[y])\n\t&quot;
+<span class="lineNum">     588 </span>            :     &quot;movq 0x30(%[y]),%%mm3\n\t&quot;
+<span class="lineNum">     589 </span>            :     OC_FDCT_STAGE1_8x4
+<span class="lineNum">     590 </span>            :     OC_FDCT8x4(&quot;0x00&quot;,&quot;0x10&quot;,&quot;0x20&quot;,&quot;0x30&quot;,&quot;0x08&quot;,&quot;0x18&quot;,&quot;0x28&quot;,&quot;0x38&quot;)
+<span class="lineNum">     591 </span>            :     /*mm2={-2}x4*/
+<span class="lineNum">     592 </span>            :     &quot;pcmpeqw %%mm2,%%mm2\n\t&quot;
+<span class="lineNum">     593 </span>            :     &quot;paddw %%mm2,%%mm2\n\t&quot;
+<span class="lineNum">     594 </span>            :     /*Round and store the results (no transpose).*/
+<span class="lineNum">     595 </span>            :     &quot;movq 0x10(%[y]),%%mm7\n\t&quot;
+<span class="lineNum">     596 </span>            :     &quot;psubw %%mm2,%%mm4\n\t&quot;
+<span class="lineNum">     597 </span>            :     &quot;psubw %%mm2,%%mm6\n\t&quot;
+<span class="lineNum">     598 </span>            :     &quot;psraw $2,%%mm4\n\t&quot;
+<span class="lineNum">     599 </span>            :     &quot;psubw %%mm2,%%mm0\n\t&quot;
+<span class="lineNum">     600 </span>            :     &quot;movq %%mm4,&quot;OC_MEM_OFFS(0x00,buf)&quot;\n\t&quot;
+<span class="lineNum">     601 </span>            :     &quot;movq 0x30(%[y]),%%mm4\n\t&quot;
+<span class="lineNum">     602 </span>            :     &quot;psraw $2,%%mm6\n\t&quot;
+<span class="lineNum">     603 </span>            :     &quot;psubw %%mm2,%%mm5\n\t&quot;
+<span class="lineNum">     604 </span>            :     &quot;movq %%mm6,&quot;OC_MEM_OFFS(0x20,buf)&quot;\n\t&quot;
+<span class="lineNum">     605 </span>            :     &quot;psraw $2,%%mm0\n\t&quot;
+<span class="lineNum">     606 </span>            :     &quot;psubw %%mm2,%%mm3\n\t&quot;
+<span class="lineNum">     607 </span>            :     &quot;movq %%mm0,&quot;OC_MEM_OFFS(0x40,buf)&quot;\n\t&quot;
+<span class="lineNum">     608 </span>            :     &quot;psraw $2,%%mm5\n\t&quot;
+<span class="lineNum">     609 </span>            :     &quot;psubw %%mm2,%%mm1\n\t&quot;
+<span class="lineNum">     610 </span>            :     &quot;movq %%mm5,&quot;OC_MEM_OFFS(0x50,buf)&quot;\n\t&quot;
+<span class="lineNum">     611 </span>            :     &quot;psraw $2,%%mm3\n\t&quot;
+<span class="lineNum">     612 </span>            :     &quot;psubw %%mm2,%%mm7\n\t&quot;
+<span class="lineNum">     613 </span>            :     &quot;movq %%mm3,&quot;OC_MEM_OFFS(0x60,buf)&quot;\n\t&quot;
+<span class="lineNum">     614 </span>            :     &quot;psraw $2,%%mm1\n\t&quot;
+<span class="lineNum">     615 </span>            :     &quot;psubw %%mm2,%%mm4\n\t&quot;
+<span class="lineNum">     616 </span>            :     &quot;movq %%mm1,&quot;OC_MEM_OFFS(0x70,buf)&quot;\n\t&quot;
+<span class="lineNum">     617 </span>            :     &quot;psraw $2,%%mm7\n\t&quot;
+<span class="lineNum">     618 </span>            :     &quot;movq %%mm7,&quot;OC_MEM_OFFS(0x10,buf)&quot;\n\t&quot;
+<span class="lineNum">     619 </span>            :     &quot;psraw $2,%%mm4\n\t&quot;
+<span class="lineNum">     620 </span>            :     &quot;movq %%mm4,&quot;OC_MEM_OFFS(0x30,buf)&quot;\n\t&quot;
+<span class="lineNum">     621 </span>            :     /*Load the next block.*/
+<span class="lineNum">     622 </span>            :     &quot;movq 0x40(%[y]),%%mm0\n\t&quot;
+<span class="lineNum">     623 </span>            :     &quot;movq 0x78(%[y]),%%mm7\n\t&quot;
+<span class="lineNum">     624 </span>            :     &quot;movq 0x50(%[y]),%%mm1\n\t&quot;
+<span class="lineNum">     625 </span>            :     &quot;movq 0x68(%[y]),%%mm6\n\t&quot;
+<span class="lineNum">     626 </span>            :     &quot;movq 0x60(%[y]),%%mm2\n\t&quot;
+<span class="lineNum">     627 </span>            :     &quot;movq 0x58(%[y]),%%mm5\n\t&quot;
+<span class="lineNum">     628 </span>            :     &quot;movq 0x70(%[y]),%%mm3\n\t&quot;
+<span class="lineNum">     629 </span>            :     &quot;movq 0x48(%[y]),%%mm4\n\t&quot;
+<span class="lineNum">     630 </span>            :     OC_FDCT_STAGE1_8x4
+<span class="lineNum">     631 </span>            :     OC_FDCT8x4(&quot;0x40&quot;,&quot;0x50&quot;,&quot;0x60&quot;,&quot;0x70&quot;,&quot;0x48&quot;,&quot;0x58&quot;,&quot;0x68&quot;,&quot;0x78&quot;)
+<span class="lineNum">     632 </span>            :     /*mm2={-2}x4*/
+<span class="lineNum">     633 </span>            :     &quot;pcmpeqw %%mm2,%%mm2\n\t&quot;
+<span class="lineNum">     634 </span>            :     &quot;paddw %%mm2,%%mm2\n\t&quot;
+<span class="lineNum">     635 </span>            :     /*Round and store the results (no transpose).*/
+<span class="lineNum">     636 </span>            :     &quot;movq 0x50(%[y]),%%mm7\n\t&quot;
+<span class="lineNum">     637 </span>            :     &quot;psubw %%mm2,%%mm4\n\t&quot;
+<span class="lineNum">     638 </span>            :     &quot;psubw %%mm2,%%mm6\n\t&quot;
+<span class="lineNum">     639 </span>            :     &quot;psraw $2,%%mm4\n\t&quot;
+<span class="lineNum">     640 </span>            :     &quot;psubw %%mm2,%%mm0\n\t&quot;
+<span class="lineNum">     641 </span>            :     &quot;movq %%mm4,&quot;OC_MEM_OFFS(0x08,buf)&quot;\n\t&quot;
+<span class="lineNum">     642 </span>            :     &quot;movq 0x70(%[y]),%%mm4\n\t&quot;
+<span class="lineNum">     643 </span>            :     &quot;psraw $2,%%mm6\n\t&quot;
+<span class="lineNum">     644 </span>            :     &quot;psubw %%mm2,%%mm5\n\t&quot;
+<span class="lineNum">     645 </span>            :     &quot;movq %%mm6,&quot;OC_MEM_OFFS(0x28,buf)&quot;\n\t&quot;
+<span class="lineNum">     646 </span>            :     &quot;psraw $2,%%mm0\n\t&quot;
+<span class="lineNum">     647 </span>            :     &quot;psubw %%mm2,%%mm3\n\t&quot;
+<span class="lineNum">     648 </span>            :     &quot;movq %%mm0,&quot;OC_MEM_OFFS(0x48,buf)&quot;\n\t&quot;
+<span class="lineNum">     649 </span>            :     &quot;psraw $2,%%mm5\n\t&quot;
+<span class="lineNum">     650 </span>            :     &quot;psubw %%mm2,%%mm1\n\t&quot;
+<span class="lineNum">     651 </span>            :     &quot;movq %%mm5,&quot;OC_MEM_OFFS(0x58,buf)&quot;\n\t&quot;
+<span class="lineNum">     652 </span>            :     &quot;psraw $2,%%mm3\n\t&quot;
+<span class="lineNum">     653 </span>            :     &quot;psubw %%mm2,%%mm7\n\t&quot;
+<span class="lineNum">     654 </span>            :     &quot;movq %%mm3,&quot;OC_MEM_OFFS(0x68,buf)&quot;\n\t&quot;
+<span class="lineNum">     655 </span>            :     &quot;psraw $2,%%mm1\n\t&quot;
+<span class="lineNum">     656 </span>            :     &quot;psubw %%mm2,%%mm4\n\t&quot;
+<span class="lineNum">     657 </span>            :     &quot;movq %%mm1,&quot;OC_MEM_OFFS(0x78,buf)&quot;\n\t&quot;
+<span class="lineNum">     658 </span>            :     &quot;psraw $2,%%mm7\n\t&quot;
+<span class="lineNum">     659 </span>            :     &quot;movq %%mm7,&quot;OC_MEM_OFFS(0x18,buf)&quot;\n\t&quot;
+<span class="lineNum">     660 </span>            :     &quot;psraw $2,%%mm4\n\t&quot;
+<span class="lineNum">     661 </span>            :     &quot;movq %%mm4,&quot;OC_MEM_OFFS(0x38,buf)&quot;\n\t&quot;
+<span class="lineNum">     662 </span>            :     /*Final transpose and zig-zag.*/
+<span class="lineNum">     663 </span>            : #define OC_ZZ_LOAD_ROW_LO(_row,_reg) \
+<span class="lineNum">     664 </span>            :     &quot;movq &quot;OC_MEM_OFFS(16*_row,buf)&quot;,&quot;_reg&quot;\n\t&quot; \
+<span class="lineNum">     665 </span>            : 
+<span class="lineNum">     666 </span>            : #define OC_ZZ_LOAD_ROW_HI(_row,_reg) \
+<span class="lineNum">     667 </span>            :     &quot;movq &quot;OC_MEM_OFFS(16*_row+8,buf)&quot;,&quot;_reg&quot;\n\t&quot; \
+<span class="lineNum">     668 </span>            : 
+<span class="lineNum">     669 </span>            :     OC_TRANSPOSE_ZIG_ZAG_MMXEXT
+<span class="lineNum">     670 </span>            : #undef OC_ZZ_LOAD_ROW_LO
+<span class="lineNum">     671 </span>            : #undef OC_ZZ_LOAD_ROW_HI
+<span class="lineNum">     672 </span><span class="lineNoCov">          0 :     :[a]&quot;=&amp;r&quot;(a),[buf]&quot;=m&quot;(OC_ARRAY_OPERAND(ogg_int16_t,buf,64))</span>
+<span class="lineNum">     673 </span>            :     :[y]&quot;r&quot;(_y),[x]&quot;r&quot;(_x)
+<span class="lineNum">     674 </span>            :     :&quot;memory&quot;
+<span class="lineNum">     675 </span>            :   );
+<span class="lineNum">     676 </span><span class="lineNoCov">          0 : }</span>
+<span class="lineNum">     677 </span>            : 
+<span class="lineNum">     678 </span>            : #endif
+</pre>
+      </td>
+    </tr>
+  </table>
+  <br>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+    <tr><td class="versionInfo">Generated by: <a href="http://ltp.sourceforge.net/coverage/lcov.php" target="_parent">LCOV version 1.13</a></td></tr>
+  </table>
+  <br>
+
+</body>
+</html>

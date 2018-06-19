@@ -1,0 +1,1223 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>LCOV - trace.lcov_info_final - lib/rate.c</title>
+  <link rel="stylesheet" type="text/css" href="../gcov.css">
+</head>
+
+<body>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="title">LCOV - code coverage report</td></tr>
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+
+    <tr>
+      <td width="100%">
+        <table cellpadding=1 border=0 width="100%">
+          <tr>
+            <td width="10%" class="headerItem">Current view:</td>
+            <td width="35%" class="headerValue"><a href="../index.html">top level</a> - <a href="index.html">lib</a> - rate.c<span style="font-size: 80%;"> (source / <a href="rate.c.func-sort-c.html">functions</a>)</span></td>
+            <td width="5%"></td>
+            <td width="15%"></td>
+            <td width="10%" class="headerCovTableHead">Hit</td>
+            <td width="10%" class="headerCovTableHead">Total</td>
+            <td width="15%" class="headerCovTableHead">Coverage</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Test:</td>
+            <td class="headerValue">trace.lcov_info_final</td>
+            <td></td>
+            <td class="headerItem">Lines:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">532</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Date:</td>
+            <td class="headerValue">2018-06-19 06:09:25</td>
+            <td></td>
+            <td class="headerItem">Functions:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">12</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr><td><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+  </table>
+
+  <table cellpadding=0 cellspacing=0 border=0>
+    <tr>
+      <td><br></td>
+    </tr>
+    <tr>
+      <td>
+<pre class="sourceHeading">          Line data    Source code</pre>
+<pre class="source">
+<a name="1"><span class="lineNum">       1 </span>            : /********************************************************************</a>
+<span class="lineNum">       2 </span>            :  *                                                                  *
+<span class="lineNum">       3 </span>            :  * THIS FILE IS PART OF THE OggTheora SOFTWARE CODEC SOURCE CODE.   *
+<span class="lineNum">       4 </span>            :  * USE, DISTRIBUTION AND REPRODUCTION OF THIS LIBRARY SOURCE IS     *
+<span class="lineNum">       5 </span>            :  * GOVERNED BY A BSD-STYLE SOURCE LICENSE INCLUDED WITH THIS SOURCE *
+<span class="lineNum">       6 </span>            :  * IN 'COPYING'. PLEASE READ THESE TERMS BEFORE DISTRIBUTING.       *
+<span class="lineNum">       7 </span>            :  *                                                                  *
+<span class="lineNum">       8 </span>            :  * THE Theora SOURCE CODE IS COPYRIGHT (C) 2002-2009                *
+<span class="lineNum">       9 </span>            :  * by the Xiph.Org Foundation http://www.xiph.org/                  *
+<span class="lineNum">      10 </span>            :  *                                                                  *
+<span class="lineNum">      11 </span>            :  ********************************************************************
+<span class="lineNum">      12 </span>            : 
+<span class="lineNum">      13 </span>            :   function:
+<span class="lineNum">      14 </span>            :   last mod: $Id$
+<span class="lineNum">      15 </span>            : 
+<span class="lineNum">      16 </span>            :  ********************************************************************/
+<span class="lineNum">      17 </span>            : #include &lt;stdlib.h&gt;
+<span class="lineNum">      18 </span>            : #include &lt;string.h&gt;
+<span class="lineNum">      19 </span>            : #include &quot;encint.h&quot;
+<span class="lineNum">      20 </span>            : 
+<span class="lineNum">      21 </span>            : /*A rough lookup table for tan(x), 0&lt;=x&lt;pi/2.
+<span class="lineNum">      22 </span>            :   The values are Q12 fixed-point and spaced at 5 degree intervals.
+<span class="lineNum">      23 </span>            :   These decisions are somewhat arbitrary, but sufficient for the 2nd order
+<span class="lineNum">      24 </span>            :    Bessel follower below.
+<span class="lineNum">      25 </span>            :   Values of x larger than 85 degrees are extrapolated from the last inteval,
+<span class="lineNum">      26 </span>            :    which is way off, but &quot;good enough&quot;.*/
+<span class="lineNum">      27 </span>            : static unsigned short OC_ROUGH_TAN_LOOKUP[18]={
+<span class="lineNum">      28 </span>            :       0,  358,  722, 1098, 1491, 1910,
+<span class="lineNum">      29 </span>            :    2365, 2868, 3437, 4096, 4881, 5850,
+<span class="lineNum">      30 </span>            :    7094, 8784,11254,15286,23230,46817
+<span class="lineNum">      31 </span>            : };
+<span class="lineNum">      32 </span>            : 
+<span class="lineNum">      33 </span>            : /*_alpha is Q24 in the range [0,0.5).
+<span class="lineNum">      34 </span>            :   The return values is 5.12.*/
+<span class="lineNum">      35 </span>            : static int oc_warp_alpha(int _alpha){
+<span class="lineNum">      36 </span>            :   int i;
+<span class="lineNum">      37 </span>            :   int d;
+<span class="lineNum">      38 </span>            :   int t0;
+<span class="lineNum">      39 </span>            :   int t1;
+<span class="lineNum">      40 </span><span class="lineNoCov">          0 :   i=_alpha*36&gt;&gt;24;</span>
+<span class="lineNum">      41 </span><span class="lineNoCov">          0 :   if(i&gt;=17)i=16;</span>
+<span class="lineNum">      42 </span><span class="lineNoCov">          0 :   t0=OC_ROUGH_TAN_LOOKUP[i];</span>
+<span class="lineNum">      43 </span><span class="lineNoCov">          0 :   t1=OC_ROUGH_TAN_LOOKUP[i+1];</span>
+<span class="lineNum">      44 </span><span class="lineNoCov">          0 :   d=_alpha*36-(i&lt;&lt;24);</span>
+<span class="lineNum">      45 </span><span class="lineNoCov">          0 :   return (int)(((ogg_int64_t)t0&lt;&lt;32)+(t1-t0&lt;&lt;8)*(ogg_int64_t)d&gt;&gt;32);</span>
+<span class="lineNum">      46 </span>            : }
+<span class="lineNum">      47 </span>            : 
+<span class="lineNum">      48 </span>            : /*Re-initialize the Bessel filter coefficients with the specified delay.
+<span class="lineNum">      49 </span>            :   This does not alter the x/y state, but changes the reaction time of the
+<span class="lineNum">      50 </span>            :    filter.
+<span class="lineNum">      51 </span>            :   Altering the time constant of a reactive filter without alterning internal
+<span class="lineNum">      52 </span>            :    state is something that has to be done carefuly, but our design operates at
+<a name="53"><span class="lineNum">      53 </span>            :    high enough delays and with small enough time constant changes to make it</a>
+<span class="lineNum">      54 </span>            :    safe.*/
+<span class="lineNum">      55 </span><span class="lineNoCov">          0 : static void oc_iir_filter_reinit(oc_iir_filter *_f,int _delay){</span>
+<span class="lineNum">      56 </span>            :   int         alpha;
+<span class="lineNum">      57 </span>            :   ogg_int64_t one48;
+<span class="lineNum">      58 </span>            :   ogg_int64_t warp;
+<span class="lineNum">      59 </span>            :   ogg_int64_t k1;
+<span class="lineNum">      60 </span>            :   ogg_int64_t k2;
+<span class="lineNum">      61 </span>            :   ogg_int64_t d;
+<span class="lineNum">      62 </span>            :   ogg_int64_t a;
+<span class="lineNum">      63 </span>            :   ogg_int64_t ik2;
+<span class="lineNum">      64 </span>            :   ogg_int64_t b1;
+<span class="lineNum">      65 </span>            :   ogg_int64_t b2;
+<span class="lineNum">      66 </span>            :   /*This borrows some code from an unreleased version of Postfish.
+<span class="lineNum">      67 </span>            :     See the recipe at http://unicorn.us.com/alex/2polefilters.html for details
+<span class="lineNum">      68 </span>            :      on deriving the filter coefficients.*/
+<span class="lineNum">      69 </span>            :   /*alpha is Q24*/
+<span class="lineNum">      70 </span><span class="lineNoCov">          0 :   alpha=(1&lt;&lt;24)/_delay;</span>
+<span class="lineNum">      71 </span><span class="lineNoCov">          0 :   one48=(ogg_int64_t)1&lt;&lt;48;</span>
+<span class="lineNum">      72 </span>            :   /*warp is 7.12*/
+<span class="lineNum">      73 </span><span class="lineNoCov">          0 :   warp=OC_MAXI(oc_warp_alpha(alpha),1);</span>
+<span class="lineNum">      74 </span>            :   /*k1 is 9.12*/
+<span class="lineNum">      75 </span><span class="lineNoCov">          0 :   k1=3*warp;</span>
+<span class="lineNum">      76 </span>            :   /*k2 is 16.24.*/
+<span class="lineNum">      77 </span><span class="lineNoCov">          0 :   k2=k1*warp;</span>
+<span class="lineNum">      78 </span>            :   /*d is 16.15.*/
+<span class="lineNum">      79 </span><span class="lineNoCov">          0 :   d=((1&lt;&lt;12)+k1&lt;&lt;12)+k2+256&gt;&gt;9;</span>
+<span class="lineNum">      80 </span>            :   /*a is 0.32, since d is larger than both 1.0 and k2.*/
+<span class="lineNum">      81 </span><span class="lineNoCov">          0 :   a=(k2&lt;&lt;23)/d;</span>
+<span class="lineNum">      82 </span>            :   /*ik2 is 25.24.*/
+<span class="lineNum">      83 </span><span class="lineNoCov">          0 :   ik2=one48/k2;</span>
+<span class="lineNum">      84 </span>            :   /*b1 is Q56; in practice, the integer ranges between -2 and 2.*/
+<span class="lineNum">      85 </span><span class="lineNoCov">          0 :   b1=2*a*(ik2-(1&lt;&lt;24));</span>
+<span class="lineNum">      86 </span>            :   /*b2 is Q56; in practice, the integer ranges between -2 and 2.*/
+<span class="lineNum">      87 </span><span class="lineNoCov">          0 :   b2=(one48&lt;&lt;8)-(4*a&lt;&lt;24)-b1;</span>
+<span class="lineNum">      88 </span>            :   /*All of the filter parameters are Q24.*/
+<span class="lineNum">      89 </span><span class="lineNoCov">          0 :   _f-&gt;c[0]=(ogg_int32_t)(b1+((ogg_int64_t)1&lt;&lt;31)&gt;&gt;32);</span>
+<span class="lineNum">      90 </span><span class="lineNoCov">          0 :   _f-&gt;c[1]=(ogg_int32_t)(b2+((ogg_int64_t)1&lt;&lt;31)&gt;&gt;32);</span>
+<span class="lineNum">      91 </span><span class="lineNoCov">          0 :   _f-&gt;g=(ogg_int32_t)(a+128&gt;&gt;8);</span>
+<span class="lineNum">      92 </span><span class="lineNoCov">          0 : }</span>
+<span class="lineNum">      93 </span>            : 
+<span class="lineNum">      94 </span>            : /*Initialize a 2nd order low-pass Bessel filter with the corresponding delay
+<span class="lineNum">      95 </span>            :    and initial value.
+<span class="lineNum">      96 </span>            :   _value is Q24.*/
+<span class="lineNum">      97 </span>            : static void oc_iir_filter_init(oc_iir_filter *_f,int _delay,ogg_int32_t _value){
+<span class="lineNum">      98 </span><span class="lineNoCov">          0 :   oc_iir_filter_reinit(_f,_delay);</span>
+<span class="lineNum">      99 </span><span class="lineNoCov">          0 :   _f-&gt;y[1]=_f-&gt;y[0]=_f-&gt;x[1]=_f-&gt;x[0]=_value;</span>
+<span class="lineNum">     100 </span>            : }
+<span class="lineNum">     101 </span>            : 
+<span class="lineNum">     102 </span>            : static ogg_int64_t oc_iir_filter_update(oc_iir_filter *_f,ogg_int32_t _x){
+<span class="lineNum">     103 </span>            :   ogg_int64_t c0;
+<span class="lineNum">     104 </span>            :   ogg_int64_t c1;
+<span class="lineNum">     105 </span>            :   ogg_int64_t g;
+<span class="lineNum">     106 </span>            :   ogg_int64_t x0;
+<span class="lineNum">     107 </span>            :   ogg_int64_t x1;
+<span class="lineNum">     108 </span>            :   ogg_int64_t y0;
+<span class="lineNum">     109 </span>            :   ogg_int64_t y1;
+<span class="lineNum">     110 </span>            :   ogg_int64_t ya;
+<span class="lineNum">     111 </span><span class="lineNoCov">          0 :   c0=_f-&gt;c[0];</span>
+<span class="lineNum">     112 </span><span class="lineNoCov">          0 :   c1=_f-&gt;c[1];</span>
+<span class="lineNum">     113 </span><span class="lineNoCov">          0 :   g=_f-&gt;g;</span>
+<span class="lineNum">     114 </span><span class="lineNoCov">          0 :   x0=_f-&gt;x[0];</span>
+<span class="lineNum">     115 </span><span class="lineNoCov">          0 :   x1=_f-&gt;x[1];</span>
+<span class="lineNum">     116 </span><span class="lineNoCov">          0 :   y0=_f-&gt;y[0];</span>
+<span class="lineNum">     117 </span><span class="lineNoCov">          0 :   y1=_f-&gt;y[1];</span>
+<span class="lineNum">     118 </span><span class="lineNoCov">          0 :   ya=(_x+x0*2+x1)*g+y0*c0+y1*c1+(1&lt;&lt;23)&gt;&gt;24;</span>
+<span class="lineNum">     119 </span><span class="lineNoCov">          0 :   _f-&gt;x[1]=(ogg_int32_t)x0;</span>
+<span class="lineNum">     120 </span><span class="lineNoCov">          0 :   _f-&gt;x[0]=_x;</span>
+<span class="lineNum">     121 </span><span class="lineNoCov">          0 :   _f-&gt;y[1]=(ogg_int32_t)y0;</span>
+<span class="lineNum">     122 </span><span class="lineNoCov">          0 :   _f-&gt;y[0]=(ogg_int32_t)ya;</span>
+<span class="lineNum">     123 </span>            :   return ya;
+<span class="lineNum">     124 </span>            : }
+<span class="lineNum">     125 </span>            : 
+<span class="lineNum">     126 </span>            : 
+<span class="lineNum">     127 </span>            : 
+<span class="lineNum">     128 </span>            : /*Search for the quantizer that matches the target most closely.
+<a name="129"><span class="lineNum">     129 </span>            :   We don't assume a linear ordering, but when there are ties we pick the</a>
+<span class="lineNum">     130 </span>            :    quantizer closest to the old one.*/
+<span class="lineNum">     131 </span><span class="lineNoCov">          0 : static int oc_enc_find_qi_for_target(oc_enc_ctx *_enc,int _qti,int _qi_old,</span>
+<span class="lineNum">     132 </span>            :  int _qi_min,ogg_int64_t _log_qtarget){
+<span class="lineNum">     133 </span>            :   ogg_int64_t best_qdiff;
+<span class="lineNum">     134 </span>            :   int         best_qi;
+<span class="lineNum">     135 </span>            :   int         qi;
+<span class="lineNum">     136 </span><span class="lineNoCov">          0 :   best_qi=_qi_min;</span>
+<span class="lineNum">     137 </span><span class="lineNoCov">          0 :   best_qdiff=_enc-&gt;log_qavg[_qti][best_qi]-_log_qtarget;</span>
+<span class="lineNum">     138 </span><span class="lineNoCov">          0 :   best_qdiff=best_qdiff+OC_SIGNMASK(best_qdiff)^OC_SIGNMASK(best_qdiff);</span>
+<span class="lineNum">     139 </span><span class="lineNoCov">          0 :   for(qi=_qi_min+1;qi&lt;64;qi++){</span>
+<span class="lineNum">     140 </span>            :     ogg_int64_t qdiff;
+<span class="lineNum">     141 </span><span class="lineNoCov">          0 :     qdiff=_enc-&gt;log_qavg[_qti][qi]-_log_qtarget;</span>
+<span class="lineNum">     142 </span><span class="lineNoCov">          0 :     qdiff=qdiff+OC_SIGNMASK(qdiff)^OC_SIGNMASK(qdiff);</span>
+<span class="lineNum">     143 </span><span class="lineNoCov">          0 :     if(qdiff&lt;best_qdiff||</span>
+<span class="lineNum">     144 </span><span class="lineNoCov">          0 :      qdiff==best_qdiff&amp;&amp;abs(qi-_qi_old)&lt;abs(best_qi-_qi_old)){</span>
+<span class="lineNum">     145 </span><span class="lineNoCov">          0 :       best_qi=qi;</span>
+<span class="lineNum">     146 </span><span class="lineNoCov">          0 :       best_qdiff=qdiff;</span>
+<span class="lineNum">     147 </span>            :     }
+<span class="lineNum">     148 </span>            :   }
+<span class="lineNum">     149 </span><span class="lineNoCov">          0 :   return best_qi;</span>
+<a name="150"><span class="lineNum">     150 </span>            : }</a>
+<span class="lineNum">     151 </span>            : 
+<span class="lineNum">     152 </span><span class="lineNoCov">          0 : void oc_enc_calc_lambda(oc_enc_ctx *_enc,int _qti){</span>
+<span class="lineNum">     153 </span>            :   ogg_int64_t lq;
+<span class="lineNum">     154 </span>            :   int         qi;
+<span class="lineNum">     155 </span>            :   int         qi1;
+<span class="lineNum">     156 </span>            :   int         nqis;
+<span class="lineNum">     157 </span>            :   /*For now, lambda is fixed depending on the qi value and frame type:
+<span class="lineNum">     158 </span>            :       lambda=qscale*(qavg[qti][qi]**2),
+<span class="lineNum">     159 </span>            :      where qscale=0.2125.
+<span class="lineNum">     160 </span>            :     This was derived by exhaustively searching for the optimal quantizer for
+<span class="lineNum">     161 </span>            :      the AC coefficients in each block from a number of test sequences for a
+<span class="lineNum">     162 </span>            :      number of fixed lambda values and fitting the peaks of the resulting
+<span class="lineNum">     163 </span>            :      histograms (on the log(qavg) scale).
+<span class="lineNum">     164 </span>            :     The same model applies to both inter and intra frames.
+<span class="lineNum">     165 </span>            :     A more adaptive scheme might perform better.*/
+<span class="lineNum">     166 </span><span class="lineNoCov">          0 :   qi=_enc-&gt;state.qis[0];</span>
+<span class="lineNum">     167 </span>            :   /*If rate control is active, use the lambda for the _target_ quantizer.
+<span class="lineNum">     168 </span>            :     This allows us to scale to rates slightly lower than we'd normally be able
+<span class="lineNum">     169 </span>            :      to reach, and give the rate control a semblance of &quot;fractional qi&quot;
+<span class="lineNum">     170 </span>            :      precision.
+<span class="lineNum">     171 </span>            :     TODO: Add API for changing QI, and allow extra precision.*/
+<span class="lineNum">     172 </span><span class="lineNoCov">          0 :   if(_enc-&gt;state.info.target_bitrate&gt;0)lq=_enc-&gt;rc.log_qtarget;</span>
+<span class="lineNum">     173 </span><span class="lineNoCov">          0 :   else lq=_enc-&gt;log_qavg[_qti][qi];</span>
+<span class="lineNum">     174 </span>            :   /*The resulting lambda value is less than 0x500000.*/
+<span class="lineNum">     175 </span><span class="lineNoCov">          0 :   _enc-&gt;lambda=(int)oc_bexp64(2*lq-0x4780BD468D6B62BLL);</span>
+<span class="lineNum">     176 </span>            :   /*Select additional quantizers.
+<span class="lineNum">     177 </span>            :     The R-D optimal block AC quantizer statistics suggest that the distribution
+<span class="lineNum">     178 </span>            :      is roughly Gaussian-like with a slight positive skew.
+<span class="lineNum">     179 </span>            :     K-means clustering on log_qavg to select 3 quantizers produces cluster
+<span class="lineNum">     180 </span>            :      centers of {log_qavg-0.6,log_qavg,log_qavg+0.7}.
+<span class="lineNum">     181 </span>            :     Experiments confirm these are relatively good choices.
+<span class="lineNum">     182 </span>            : 
+<span class="lineNum">     183 </span>            :     Although we do greedy R-D optimization of the qii flags to avoid switching
+<span class="lineNum">     184 </span>            :      too frequently, this becomes ineffective at low rates, either because we
+<span class="lineNum">     185 </span>            :      do a poor job of predicting the actual R-D cost, or the greedy
+<span class="lineNum">     186 </span>            :      optimization is not sufficient.
+<span class="lineNum">     187 </span>            :     Therefore adaptive quantization is disabled above an (experimentally
+<span class="lineNum">     188 </span>            :      suggested) threshold of log_qavg=7.00 (e.g., below INTRA qi=12 or
+<span class="lineNum">     189 </span>            :      INTER qi=20 with current matrices).
+<span class="lineNum">     190 </span>            :     This may need to be revised if the R-D cost estimation or qii flag
+<span class="lineNum">     191 </span>            :      optimization strategies change.*/
+<span class="lineNum">     192 </span><span class="lineNoCov">          0 :   nqis=1;</span>
+<span class="lineNum">     193 </span><span class="lineNoCov">          0 :   if(lq&lt;(OC_Q57(56)&gt;&gt;3)&amp;&amp;!_enc-&gt;vp3_compatible&amp;&amp;</span>
+<span class="lineNum">     194 </span><span class="lineNoCov">          0 :    _enc-&gt;sp_level&lt;OC_SP_LEVEL_FAST_ANALYSIS){</span>
+<span class="lineNum">     195 </span><span class="lineNoCov">          0 :     qi1=oc_enc_find_qi_for_target(_enc,_qti,OC_MAXI(qi-1,0),0,</span>
+<span class="lineNum">     196 </span>            :      lq+(OC_Q57(7)+5)/10);
+<span class="lineNum">     197 </span><span class="lineNoCov">          0 :     if(qi1!=qi)_enc-&gt;state.qis[nqis++]=qi1;</span>
+<span class="lineNum">     198 </span><span class="lineNoCov">          0 :     qi1=oc_enc_find_qi_for_target(_enc,_qti,OC_MINI(qi+1,63),0,</span>
+<span class="lineNum">     199 </span>            :      lq-(OC_Q57(6)+5)/10);
+<span class="lineNum">     200 </span><span class="lineNoCov">          0 :     if(qi1!=qi&amp;&amp;qi1!=_enc-&gt;state.qis[nqis-1])_enc-&gt;state.qis[nqis++]=qi1;</span>
+<span class="lineNum">     201 </span>            :   }
+<span class="lineNum">     202 </span><span class="lineNoCov">          0 :   _enc-&gt;state.nqis=nqis;</span>
+<span class="lineNum">     203 </span><span class="lineNoCov">          0 : }</span>
+<span class="lineNum">     204 </span>            : 
+<span class="lineNum">     205 </span>            : /*Binary exponential of _log_scale with 24-bit fractional precision and
+<span class="lineNum">     206 </span>            :    saturation.
+<span class="lineNum">     207 </span>            :   _log_scale: A binary logarithm in Q24 format.
+<span class="lineNum">     208 </span>            :   Return: The binary exponential in Q24 format, saturated to 2**47-1 if
+<span class="lineNum">     209 </span>            :    _log_scale was too large.*/
+<span class="lineNum">     210 </span>            : static ogg_int64_t oc_bexp_q24(ogg_int32_t _log_scale){
+<span class="lineNum">     211 </span><span class="lineNoCov">          0 :   if(_log_scale&lt;(ogg_int32_t)23&lt;&lt;24){</span>
+<span class="lineNum">     212 </span>            :     ogg_int64_t ret;
+<span class="lineNum">     213 </span><span class="lineNoCov">          0 :     ret=oc_bexp64(((ogg_int64_t)_log_scale&lt;&lt;33)+OC_Q57(24));</span>
+<span class="lineNum">     214 </span><span class="lineNoCov">          0 :     return ret&lt;0x7FFFFFFFFFFFLL?ret:0x7FFFFFFFFFFFLL;</span>
+<span class="lineNum">     215 </span>            :   }
+<span class="lineNum">     216 </span>            :   return 0x7FFFFFFFFFFFLL;
+<span class="lineNum">     217 </span>            : }
+<span class="lineNum">     218 </span>            : 
+<span class="lineNum">     219 </span>            : /*Convenience function converts Q57 value to a clamped 32-bit Q24 value
+<span class="lineNum">     220 </span>            :   _in: input in Q57 format.
+<span class="lineNum">     221 </span>            :   Return: same number in Q24 */
+<span class="lineNum">     222 </span>            : static ogg_int32_t oc_q57_to_q24(ogg_int64_t _in){
+<span class="lineNum">     223 </span>            :   ogg_int64_t ret;
+<span class="lineNum">     224 </span><span class="lineNoCov">          0 :   ret=_in+((ogg_int64_t)1&lt;&lt;32)&gt;&gt;33;</span>
+<span class="lineNum">     225 </span>            :   /*0x80000000 is automatically converted to unsigned on 32-bit systems.
+<span class="lineNum">     226 </span>            :     -0x7FFFFFFF-1 is needed to avoid &quot;promoting&quot; the whole expression to
+<span class="lineNum">     227 </span>            :     unsigned.*/
+<span class="lineNum">     228 </span><span class="lineNoCov">          0 :   return (ogg_int32_t)OC_CLAMPI(-0x7FFFFFFF-1,ret,0x7FFFFFFF);</span>
+<span class="lineNum">     229 </span>            : }
+<span class="lineNum">     230 </span>            : 
+<span class="lineNum">     231 </span>            : /*Binary exponential of _log_scale with 24-bit fractional precision and
+<span class="lineNum">     232 </span>            :    saturation.
+<span class="lineNum">     233 </span>            :   _log_scale: A binary logarithm in Q57 format.
+<span class="lineNum">     234 </span>            :   Return: The binary exponential in Q24 format, saturated to 2**31-1 if
+<span class="lineNum">     235 </span>            :    _log_scale was too large.*/
+<span class="lineNum">     236 </span>            : static ogg_int32_t oc_bexp64_q24(ogg_int64_t _log_scale){
+<span class="lineNum">     237 </span><span class="lineNoCov">          0 :   if(_log_scale&lt;OC_Q57(8)){</span>
+<span class="lineNum">     238 </span>            :     ogg_int64_t ret;
+<span class="lineNum">     239 </span><span class="lineNoCov">          0 :     ret=oc_bexp64(_log_scale+OC_Q57(24));</span>
+<span class="lineNum">     240 </span><span class="lineNoCov">          0 :     return ret&lt;0x7FFFFFFF?(ogg_int32_t)ret:0x7FFFFFFF;</span>
+<span class="lineNum">     241 </span>            :   }
+<span class="lineNum">     242 </span>            :   return 0x7FFFFFFF;
+<span class="lineNum">     243 </span>            : }
+<a name="244"><span class="lineNum">     244 </span>            : </a>
+<span class="lineNum">     245 </span>            : 
+<span class="lineNum">     246 </span><span class="lineNoCov">          0 : static void oc_enc_rc_reset(oc_enc_ctx *_enc){</span>
+<span class="lineNum">     247 </span>            :   ogg_int64_t npixels;
+<span class="lineNum">     248 </span>            :   ogg_int64_t ibpp;
+<span class="lineNum">     249 </span>            :   int         inter_delay;
+<span class="lineNum">     250 </span>            :   /*TODO: These parameters should be exposed in a th_encode_ctl() API.*/
+<span class="lineNum">     251 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.bits_per_frame=(_enc-&gt;state.info.target_bitrate*</span>
+<span class="lineNum">     252 </span><span class="lineNoCov">          0 :    (ogg_int64_t)_enc-&gt;state.info.fps_denominator)/</span>
+<span class="lineNum">     253 </span><span class="lineNoCov">          0 :    _enc-&gt;state.info.fps_numerator;</span>
+<span class="lineNum">     254 </span>            :   /*Insane framerates or frame sizes mean insane bitrates.
+<span class="lineNum">     255 </span>            :     Let's not get carried away.*/
+<span class="lineNum">     256 </span><span class="lineNoCov">          0 :   if(_enc-&gt;rc.bits_per_frame&gt;0x400000000000LL){</span>
+<span class="lineNum">     257 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.bits_per_frame=(ogg_int64_t)0x400000000000LL;</span>
+<span class="lineNum">     258 </span>            :   }
+<span class="lineNum">     259 </span><span class="lineNoCov">          0 :   else if(_enc-&gt;rc.bits_per_frame&lt;32)_enc-&gt;rc.bits_per_frame=32;</span>
+<span class="lineNum">     260 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.buf_delay=OC_MAXI(_enc-&gt;rc.buf_delay,12);</span>
+<span class="lineNum">     261 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.max=_enc-&gt;rc.bits_per_frame*_enc-&gt;rc.buf_delay;</span>
+<span class="lineNum">     262 </span>            :   /*Start with a buffer fullness of 50% plus 25% of the amount we plan to spend
+<span class="lineNum">     263 </span>            :      on a single keyframe interval.
+<span class="lineNum">     264 </span>            :     We can require fully half the bits in an interval for a keyframe, so this
+<span class="lineNum">     265 </span>            :      initial level gives us maximum flexibility for over/under-shooting in
+<span class="lineNum">     266 </span>            :      subsequent frames.*/
+<span class="lineNum">     267 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.target=(_enc-&gt;rc.max+1&gt;&gt;1)+(_enc-&gt;rc.bits_per_frame+2&gt;&gt;2)*</span>
+<span class="lineNum">     268 </span><span class="lineNoCov">          0 :    OC_MINI(_enc-&gt;keyframe_frequency_force,_enc-&gt;rc.buf_delay);</span>
+<span class="lineNum">     269 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.fullness=_enc-&gt;rc.target;</span>
+<span class="lineNum">     270 </span>            :   /*Pick exponents and initial scales for quantizer selection.*/
+<span class="lineNum">     271 </span><span class="lineNoCov">          0 :   npixels=_enc-&gt;state.info.frame_width*</span>
+<span class="lineNum">     272 </span><span class="lineNoCov">          0 :    (ogg_int64_t)_enc-&gt;state.info.frame_height;</span>
+<span class="lineNum">     273 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.log_npixels=oc_blog64(npixels);</span>
+<span class="lineNum">     274 </span><span class="lineNoCov">          0 :   ibpp=npixels/_enc-&gt;rc.bits_per_frame;</span>
+<span class="lineNum">     275 </span><span class="lineNoCov">          0 :   if(ibpp&lt;1){</span>
+<span class="lineNum">     276 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.exp[0]=59;</span>
+<span class="lineNum">     277 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.log_scale[0]=oc_blog64(1997)-OC_Q57(8);</span>
+<span class="lineNum">     278 </span>            :   }
+<span class="lineNum">     279 </span><span class="lineNoCov">          0 :   else if(ibpp&lt;2){</span>
+<span class="lineNum">     280 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.exp[0]=55;</span>
+<span class="lineNum">     281 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.log_scale[0]=oc_blog64(1604)-OC_Q57(8);</span>
+<span class="lineNum">     282 </span>            :   }
+<span class="lineNum">     283 </span>            :   else{
+<span class="lineNum">     284 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.exp[0]=48;</span>
+<span class="lineNum">     285 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.log_scale[0]=oc_blog64(834)-OC_Q57(8);</span>
+<span class="lineNum">     286 </span>            :   }
+<span class="lineNum">     287 </span><span class="lineNoCov">          0 :   if(ibpp&lt;4){</span>
+<span class="lineNum">     288 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.exp[1]=100;</span>
+<span class="lineNum">     289 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.log_scale[1]=oc_blog64(2249)-OC_Q57(8);</span>
+<span class="lineNum">     290 </span>            :   }
+<span class="lineNum">     291 </span><span class="lineNoCov">          0 :   else if(ibpp&lt;8){</span>
+<span class="lineNum">     292 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.exp[1]=95;</span>
+<span class="lineNum">     293 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.log_scale[1]=oc_blog64(1751)-OC_Q57(8);</span>
+<span class="lineNum">     294 </span>            :   }
+<span class="lineNum">     295 </span>            :   else{
+<span class="lineNum">     296 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.exp[1]=73;</span>
+<span class="lineNum">     297 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.log_scale[1]=oc_blog64(1260)-OC_Q57(8);</span>
+<span class="lineNum">     298 </span>            :   }
+<span class="lineNum">     299 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.prev_drop_count=0;</span>
+<span class="lineNum">     300 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.log_drop_scale=OC_Q57(0);</span>
+<span class="lineNum">     301 </span>            :   /*Set up second order followers, initialized according to corresponding
+<span class="lineNum">     302 </span>            :      time constants.*/
+<span class="lineNum">     303 </span><span class="lineNoCov">          0 :   oc_iir_filter_init(&amp;_enc-&gt;rc.scalefilter[0],4,</span>
+<span class="lineNum">     304 </span>            :    oc_q57_to_q24(_enc-&gt;rc.log_scale[0]));
+<span class="lineNum">     305 </span><span class="lineNoCov">          0 :   inter_delay=(_enc-&gt;rc.twopass?</span>
+<span class="lineNum">     306 </span><span class="lineNoCov">          0 :    OC_MAXI(_enc-&gt;keyframe_frequency_force,12):_enc-&gt;rc.buf_delay)&gt;&gt;1;</span>
+<span class="lineNum">     307 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.inter_count=0;</span>
+<span class="lineNum">     308 </span>            :   /*We clamp the actual inter_delay to a minimum of 10 to work within the range
+<span class="lineNum">     309 </span>            :      of values where later incrementing the delay works as designed.
+<span class="lineNum">     310 </span>            :     10 is not an exact choice, but rather a good working trade-off.*/
+<span class="lineNum">     311 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.inter_delay=10;</span>
+<span class="lineNum">     312 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.inter_delay_target=inter_delay;</span>
+<span class="lineNum">     313 </span><span class="lineNoCov">          0 :   oc_iir_filter_init(&amp;_enc-&gt;rc.scalefilter[1],_enc-&gt;rc.inter_delay,</span>
+<span class="lineNum">     314 </span>            :    oc_q57_to_q24(_enc-&gt;rc.log_scale[1]));
+<span class="lineNum">     315 </span><span class="lineNoCov">          0 :   oc_iir_filter_init(&amp;_enc-&gt;rc.vfrfilter,4,</span>
+<span class="lineNum">     316 </span>            :    oc_bexp64_q24(_enc-&gt;rc.log_drop_scale));
+<a name="317"><span class="lineNum">     317 </span><span class="lineNoCov">          0 : }</span></a>
+<span class="lineNum">     318 </span>            : 
+<span class="lineNum">     319 </span><span class="lineNoCov">          0 : void oc_rc_state_init(oc_rc_state *_rc,oc_enc_ctx *_enc){</span>
+<span class="lineNum">     320 </span><span class="lineNoCov">          0 :   _rc-&gt;twopass=0;</span>
+<span class="lineNum">     321 </span><span class="lineNoCov">          0 :   _rc-&gt;twopass_buffer_bytes=0;</span>
+<span class="lineNum">     322 </span><span class="lineNoCov">          0 :   _rc-&gt;twopass_force_kf=0;</span>
+<span class="lineNum">     323 </span><span class="lineNoCov">          0 :   _rc-&gt;frame_metrics=NULL;</span>
+<span class="lineNum">     324 </span><span class="lineNoCov">          0 :   _rc-&gt;rate_bias=0;</span>
+<span class="lineNum">     325 </span><span class="lineNoCov">          0 :   if(_enc-&gt;state.info.target_bitrate&gt;0){</span>
+<span class="lineNum">     326 </span>            :     /*The buffer size is set equal to the keyframe interval, clamped to the
+<span class="lineNum">     327 </span>            :        range [12,256] frames.
+<span class="lineNum">     328 </span>            :       The 12 frame minimum gives us some chance to distribute bit estimation
+<span class="lineNum">     329 </span>            :        errors.
+<span class="lineNum">     330 </span>            :       The 256 frame maximum means we'll require 8-10 seconds of pre-buffering
+<span class="lineNum">     331 </span>            :        at 24-30 fps, which is not unreasonable.*/
+<span class="lineNum">     332 </span><span class="lineNoCov">          0 :     _rc-&gt;buf_delay=_enc-&gt;keyframe_frequency_force&gt;256?</span>
+<span class="lineNum">     333 </span><span class="lineNoCov">          0 :      256:_enc-&gt;keyframe_frequency_force;</span>
+<span class="lineNum">     334 </span>            :     /*By default, enforce all buffer constraints.*/
+<span class="lineNum">     335 </span><span class="lineNoCov">          0 :     _rc-&gt;drop_frames=1;</span>
+<span class="lineNum">     336 </span><span class="lineNoCov">          0 :     _rc-&gt;cap_overflow=1;</span>
+<span class="lineNum">     337 </span><span class="lineNoCov">          0 :     _rc-&gt;cap_underflow=0;</span>
+<span class="lineNum">     338 </span><span class="lineNoCov">          0 :     oc_enc_rc_reset(_enc);</span>
+<span class="lineNum">     339 </span>            :   }
+<a name="340"><span class="lineNum">     340 </span><span class="lineNoCov">          0 : }</span></a>
+<span class="lineNum">     341 </span>            : 
+<span class="lineNum">     342 </span><span class="lineNoCov">          0 : void oc_rc_state_clear(oc_rc_state *_rc){</span>
+<span class="lineNum">     343 </span><span class="lineNoCov">          0 :   _ogg_free(_rc-&gt;frame_metrics);</span>
+<a name="344"><span class="lineNum">     344 </span><span class="lineNoCov">          0 : }</span></a>
+<span class="lineNum">     345 </span>            : 
+<span class="lineNum">     346 </span><span class="lineNoCov">          0 : void oc_enc_rc_resize(oc_enc_ctx *_enc){</span>
+<span class="lineNum">     347 </span>            :   /*If encoding has not yet begun, reset the buffer state.*/
+<span class="lineNum">     348 </span><span class="lineNoCov">          0 :   if(_enc-&gt;state.curframe_num&lt;0)oc_enc_rc_reset(_enc);</span>
+<span class="lineNum">     349 </span>            :   else{
+<span class="lineNum">     350 </span>            :     int idt;
+<span class="lineNum">     351 </span>            :     /*Otherwise, update the bounds on the buffer, but not the current
+<span class="lineNum">     352 </span>            :        fullness.*/
+<span class="lineNum">     353 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.bits_per_frame=(_enc-&gt;state.info.target_bitrate*</span>
+<span class="lineNum">     354 </span><span class="lineNoCov">          0 :      (ogg_int64_t)_enc-&gt;state.info.fps_denominator)/</span>
+<span class="lineNum">     355 </span><span class="lineNoCov">          0 :      _enc-&gt;state.info.fps_numerator;</span>
+<span class="lineNum">     356 </span>            :     /*Insane framerates or frame sizes mean insane bitrates.
+<span class="lineNum">     357 </span>            :       Let's not get carried away.*/
+<span class="lineNum">     358 </span><span class="lineNoCov">          0 :     if(_enc-&gt;rc.bits_per_frame&gt;0x400000000000LL){</span>
+<span class="lineNum">     359 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.bits_per_frame=(ogg_int64_t)0x400000000000LL;</span>
+<span class="lineNum">     360 </span>            :     }
+<span class="lineNum">     361 </span><span class="lineNoCov">          0 :     else if(_enc-&gt;rc.bits_per_frame&lt;32)_enc-&gt;rc.bits_per_frame=32;</span>
+<span class="lineNum">     362 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.buf_delay=OC_MAXI(_enc-&gt;rc.buf_delay,12);</span>
+<span class="lineNum">     363 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.max=_enc-&gt;rc.bits_per_frame*_enc-&gt;rc.buf_delay;</span>
+<span class="lineNum">     364 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.target=(_enc-&gt;rc.max+1&gt;&gt;1)+(_enc-&gt;rc.bits_per_frame+2&gt;&gt;2)*</span>
+<span class="lineNum">     365 </span><span class="lineNoCov">          0 :      OC_MINI(_enc-&gt;keyframe_frequency_force,_enc-&gt;rc.buf_delay);</span>
+<span class="lineNum">     366 </span>            :     /*Update the INTER-frame scale filter delay.
+<span class="lineNum">     367 </span>            :       We jump to it immediately if we've already seen enough frames; otherwise
+<span class="lineNum">     368 </span>            :        it is simply set as the new target.*/
+<span class="lineNum">     369 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.inter_delay_target=idt=OC_MAXI(_enc-&gt;rc.buf_delay&gt;&gt;1,10);</span>
+<span class="lineNum">     370 </span><span class="lineNoCov">          0 :     if(idt&lt;OC_MINI(_enc-&gt;rc.inter_delay,_enc-&gt;rc.inter_count)){</span>
+<span class="lineNum">     371 </span><span class="lineNoCov">          0 :       oc_iir_filter_init(&amp;_enc-&gt;rc.scalefilter[1],idt,</span>
+<span class="lineNum">     372 </span>            :        _enc-&gt;rc.scalefilter[1].y[0]);
+<span class="lineNum">     373 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.inter_delay=idt;</span>
+<span class="lineNum">     374 </span>            :     }
+<span class="lineNum">     375 </span>            :   }
+<span class="lineNum">     376 </span>            :   /*If we're in pass-2 mode, make sure the frame metrics array is big enough
+<span class="lineNum">     377 </span>            :      to hold frame statistics for the full buffer.*/
+<span class="lineNum">     378 </span><span class="lineNoCov">          0 :   if(_enc-&gt;rc.twopass==2){</span>
+<span class="lineNum">     379 </span>            :     int cfm;
+<span class="lineNum">     380 </span>            :     int buf_delay;
+<span class="lineNum">     381 </span>            :     int reset_window;
+<span class="lineNum">     382 </span><span class="lineNoCov">          0 :     buf_delay=_enc-&gt;rc.buf_delay;</span>
+<span class="lineNum">     383 </span><span class="lineNoCov">          0 :     reset_window=_enc-&gt;rc.frame_metrics==NULL&amp;&amp;(_enc-&gt;rc.frames_total[0]==0||</span>
+<span class="lineNum">     384 </span><span class="lineNoCov">          0 :      buf_delay&lt;_enc-&gt;rc.frames_total[0]+_enc-&gt;rc.frames_total[1]</span>
+<span class="lineNum">     385 </span><span class="lineNoCov">          0 :      +_enc-&gt;rc.frames_total[2]);</span>
+<span class="lineNum">     386 </span><span class="lineNoCov">          0 :     cfm=_enc-&gt;rc.cframe_metrics;</span>
+<span class="lineNum">     387 </span>            :     /*Only try to resize the frame metrics buffer if a) it's too small and
+<span class="lineNum">     388 </span>            :        b) we were using a finite buffer, or are about to start.*/
+<span class="lineNum">     389 </span><span class="lineNoCov">          0 :     if(cfm&lt;buf_delay&amp;&amp;(_enc-&gt;rc.frame_metrics!=NULL||reset_window)){</span>
+<span class="lineNum">     390 </span>            :       oc_frame_metrics *fm;
+<span class="lineNum">     391 </span>            :       int               nfm;
+<span class="lineNum">     392 </span>            :       int               fmh;
+<span class="lineNum">     393 </span><span class="lineNoCov">          0 :       fm=(oc_frame_metrics *)_ogg_realloc(_enc-&gt;rc.frame_metrics,</span>
+<span class="lineNum">     394 </span>            :        buf_delay*sizeof(*_enc-&gt;rc.frame_metrics));
+<span class="lineNum">     395 </span><span class="lineNoCov">          0 :       if(fm==NULL){</span>
+<span class="lineNum">     396 </span>            :         /*We failed to allocate a finite buffer.*/
+<span class="lineNum">     397 </span>            :         /*If we don't have a valid 2-pass header yet, just return; we'll reset
+<span class="lineNum">     398 </span>            :            the buffer size when we read the header.*/
+<span class="lineNum">     399 </span><span class="lineNoCov">          0 :         if(_enc-&gt;rc.frames_total[0]==0)return;</span>
+<span class="lineNum">     400 </span>            :         /*Otherwise revert to the largest finite buffer previously set, or to
+<span class="lineNum">     401 </span>            :            whole-file buffering if we were still using that.*/
+<span class="lineNum">     402 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.buf_delay=_enc-&gt;rc.frame_metrics!=NULL?</span>
+<span class="lineNum">     403 </span><span class="lineNoCov">          0 :          cfm:_enc-&gt;rc.frames_total[0]+_enc-&gt;rc.frames_total[1]</span>
+<span class="lineNum">     404 </span><span class="lineNoCov">          0 :          +_enc-&gt;rc.frames_total[2];</span>
+<span class="lineNum">     405 </span>            :         oc_enc_rc_resize(_enc);
+<span class="lineNum">     406 </span><span class="lineNoCov">          0 :         return;</span>
+<span class="lineNum">     407 </span>            :       }
+<span class="lineNum">     408 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frame_metrics=fm;</span>
+<span class="lineNum">     409 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.cframe_metrics=buf_delay;</span>
+<span class="lineNum">     410 </span>            :       /*Re-organize the circular buffer.*/
+<span class="lineNum">     411 </span><span class="lineNoCov">          0 :       fmh=_enc-&gt;rc.frame_metrics_head;</span>
+<span class="lineNum">     412 </span><span class="lineNoCov">          0 :       nfm=_enc-&gt;rc.nframe_metrics;</span>
+<span class="lineNum">     413 </span><span class="lineNoCov">          0 :       if(fmh+nfm&gt;cfm){</span>
+<span class="lineNum">     414 </span>            :         int shift;
+<span class="lineNum">     415 </span><span class="lineNoCov">          0 :         shift=OC_MINI(fmh+nfm-cfm,buf_delay-cfm);</span>
+<span class="lineNum">     416 </span><span class="lineNoCov">          0 :         memcpy(fm+cfm,fm,OC_MINI(fmh+nfm-cfm,buf_delay-cfm)*sizeof(*fm));</span>
+<span class="lineNum">     417 </span><span class="lineNoCov">          0 :         if(fmh+nfm&gt;buf_delay)memmove(fm,fm+shift,fmh+nfm-buf_delay);</span>
+<span class="lineNum">     418 </span>            :       }
+<span class="lineNum">     419 </span>            :     }
+<span class="lineNum">     420 </span>            :     /*We were using whole-file buffering; now we're not.*/
+<span class="lineNum">     421 </span><span class="lineNoCov">          0 :     if(reset_window){</span>
+<span class="lineNum">     422 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.nframes[0]=_enc-&gt;rc.nframes[1]=_enc-&gt;rc.nframes[2]=0;</span>
+<span class="lineNum">     423 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.scale_sum[0]=_enc-&gt;rc.scale_sum[1]=0;</span>
+<span class="lineNum">     424 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.scale_window_end=_enc-&gt;rc.scale_window0=</span>
+<span class="lineNum">     425 </span><span class="lineNoCov">          0 :        _enc-&gt;state.curframe_num+_enc-&gt;prev_dup_count+1;</span>
+<span class="lineNum">     426 </span><span class="lineNoCov">          0 :       if(_enc-&gt;rc.twopass_buffer_bytes){</span>
+<span class="lineNum">     427 </span>            :         int qti;
+<span class="lineNum">     428 </span>            :         /*We already read the metrics for the first frame in the window.*/
+<span class="lineNum">     429 </span><span class="lineNoCov">          0 :         *(_enc-&gt;rc.frame_metrics)=*&amp;_enc-&gt;rc.cur_metrics;</span>
+<span class="lineNum">     430 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.nframe_metrics++;</span>
+<span class="lineNum">     431 </span><span class="lineNoCov">          0 :         qti=_enc-&gt;rc.cur_metrics.frame_type;</span>
+<span class="lineNum">     432 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.nframes[qti]++;</span>
+<span class="lineNum">     433 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.nframes[2]+=_enc-&gt;rc.cur_metrics.dup_count;</span>
+<span class="lineNum">     434 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.scale_sum[qti]+=oc_bexp_q24(_enc-&gt;rc.cur_metrics.log_scale);</span>
+<span class="lineNum">     435 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.scale_window_end+=_enc-&gt;rc.cur_metrics.dup_count+1;</span>
+<span class="lineNum">     436 </span><span class="lineNoCov">          0 :         if(_enc-&gt;rc.scale_window_end-_enc-&gt;rc.scale_window0&lt;buf_delay){</span>
+<span class="lineNum">     437 </span>            :           /*We need more frame data.*/
+<span class="lineNum">     438 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">     439 </span>            :         }
+<span class="lineNum">     440 </span>            :       }
+<span class="lineNum">     441 </span>            :     }
+<span class="lineNum">     442 </span>            :     /*Otherwise, we could shrink the size of the current window, if necessary,
+<span class="lineNum">     443 </span>            :        but leaving it like it is lets us adapt to the new buffer size more
+<span class="lineNum">     444 </span>            :        gracefully.*/
+<span class="lineNum">     445 </span>            :   }
+<span class="lineNum">     446 </span>            : }
+<a name="447"><span class="lineNum">     447 </span>            : </a>
+<span class="lineNum">     448 </span>            : /*Scale the number of frames by the number of expected drops/duplicates.*/
+<span class="lineNum">     449 </span><span class="lineNoCov">          0 : static int oc_rc_scale_drop(oc_rc_state *_rc,int _nframes){</span>
+<span class="lineNum">     450 </span><span class="lineNoCov">          0 :   if(_rc-&gt;prev_drop_count&gt;0||_rc-&gt;log_drop_scale&gt;OC_Q57(0)){</span>
+<span class="lineNum">     451 </span>            :     ogg_int64_t dup_scale;
+<span class="lineNum">     452 </span><span class="lineNoCov">          0 :     dup_scale=oc_bexp64((_rc-&gt;log_drop_scale</span>
+<span class="lineNum">     453 </span><span class="lineNoCov">          0 :      +oc_blog64(_rc-&gt;prev_drop_count+1)&gt;&gt;1)+OC_Q57(8));</span>
+<span class="lineNum">     454 </span><span class="lineNoCov">          0 :     if(dup_scale&lt;_nframes&lt;&lt;8){</span>
+<span class="lineNum">     455 </span>            :       int dup_scalei;
+<span class="lineNum">     456 </span><span class="lineNoCov">          0 :       dup_scalei=(int)dup_scale;</span>
+<span class="lineNum">     457 </span><span class="lineNoCov">          0 :       if(dup_scalei&gt;0)_nframes=((_nframes&lt;&lt;8)+dup_scalei-1)/dup_scalei;</span>
+<span class="lineNum">     458 </span>            :     }
+<span class="lineNum">     459 </span><span class="lineNoCov">          0 :     else _nframes=!!_nframes;</span>
+<span class="lineNum">     460 </span>            :   }
+<span class="lineNum">     461 </span><span class="lineNoCov">          0 :   return _nframes;</span>
+<a name="462"><span class="lineNum">     462 </span>            : }</a>
+<span class="lineNum">     463 </span>            : 
+<span class="lineNum">     464 </span><span class="lineNoCov">          0 : int oc_enc_select_qi(oc_enc_ctx *_enc,int _qti,int _clamp){</span>
+<span class="lineNum">     465 </span>            :   ogg_int64_t  rate_total;
+<span class="lineNum">     466 </span>            :   ogg_int64_t  rate_bias;
+<span class="lineNum">     467 </span>            :   int          nframes[2];
+<span class="lineNum">     468 </span>            :   int          buf_delay;
+<span class="lineNum">     469 </span>            :   int          buf_pad;
+<span class="lineNum">     470 </span>            :   ogg_int64_t  log_qtarget;
+<span class="lineNum">     471 </span>            :   ogg_int64_t  log_scale0;
+<span class="lineNum">     472 </span>            :   ogg_int64_t  log_cur_scale;
+<span class="lineNum">     473 </span>            :   ogg_int64_t  log_qexp;
+<span class="lineNum">     474 </span>            :   int          exp0;
+<span class="lineNum">     475 </span>            :   int          old_qi;
+<span class="lineNum">     476 </span>            :   int          qi;
+<span class="lineNum">     477 </span>            :   /*Figure out how to re-distribute bits so that we hit our fullness target
+<span class="lineNum">     478 </span>            :      before the last keyframe in our current buffer window (after the current
+<span class="lineNum">     479 </span>            :      frame), or the end of the buffer window, whichever comes first.*/
+<span class="lineNum">     480 </span><span class="lineNoCov">          0 :   log_cur_scale=(ogg_int64_t)_enc-&gt;rc.scalefilter[_qti].y[0]&lt;&lt;33;</span>
+<span class="lineNum">     481 </span><span class="lineNoCov">          0 :   buf_pad=0;</span>
+<span class="lineNum">     482 </span><span class="lineNoCov">          0 :   switch(_enc-&gt;rc.twopass){</span>
+<span class="lineNum">     483 </span>            :     default:{
+<span class="lineNum">     484 </span>            :       ogg_uint32_t next_key_frame;
+<span class="lineNum">     485 </span>            :       /*Single pass mode: assume only forced keyframes and attempt to estimate
+<span class="lineNum">     486 </span>            :          the drop count for VFR content.*/
+<span class="lineNum">     487 </span><span class="lineNoCov">          0 :       next_key_frame=_qti?_enc-&gt;keyframe_frequency_force</span>
+<span class="lineNum">     488 </span><span class="lineNoCov">          0 :        -(_enc-&gt;state.curframe_num-_enc-&gt;state.keyframe_num):0;</span>
+<span class="lineNum">     489 </span><span class="lineNoCov">          0 :       nframes[0]=(_enc-&gt;rc.buf_delay-OC_MINI(next_key_frame,_enc-&gt;rc.buf_delay)</span>
+<span class="lineNum">     490 </span><span class="lineNoCov">          0 :        +_enc-&gt;keyframe_frequency_force-1)/_enc-&gt;keyframe_frequency_force;</span>
+<span class="lineNum">     491 </span><span class="lineNoCov">          0 :       if(nframes[0]+_qti&gt;1){</span>
+<span class="lineNum">     492 </span><span class="lineNoCov">          0 :         nframes[0]--;</span>
+<span class="lineNum">     493 </span><span class="lineNoCov">          0 :         buf_delay=next_key_frame+nframes[0]*_enc-&gt;keyframe_frequency_force;</span>
+<span class="lineNum">     494 </span>            :       }
+<span class="lineNum">     495 </span>            :       else buf_delay=_enc-&gt;rc.buf_delay;
+<span class="lineNum">     496 </span><span class="lineNoCov">          0 :       nframes[1]=buf_delay-nframes[0];</span>
+<span class="lineNum">     497 </span>            :       /*Downgrade the delta frame rate to correspond to the recent drop count
+<span class="lineNum">     498 </span>            :          history.*/
+<span class="lineNum">     499 </span><span class="lineNoCov">          0 :       nframes[1]=oc_rc_scale_drop(&amp;_enc-&gt;rc,nframes[1]);</span>
+<span class="lineNum">     500 </span><span class="lineNoCov">          0 :     }break;</span>
+<span class="lineNum">     501 </span>            :     case 1:{
+<span class="lineNum">     502 </span>            :       /*Pass 1 mode: use a fixed qi value.*/
+<span class="lineNum">     503 </span><span class="lineNoCov">          0 :       qi=_enc-&gt;state.qis[0];</span>
+<span class="lineNum">     504 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.log_qtarget=_enc-&gt;log_qavg[_qti][qi];</span>
+<span class="lineNum">     505 </span><span class="lineNoCov">          0 :       return qi;</span>
+<span class="lineNum">     506 </span>            :     }break;
+<span class="lineNum">     507 </span>            :     case 2:{
+<span class="lineNum">     508 </span>            :       ogg_int64_t scale_sum[2];
+<span class="lineNum">     509 </span>            :       int         qti;
+<span class="lineNum">     510 </span>            :       /*Pass 2 mode: we know exactly how much of each frame type there is in
+<span class="lineNum">     511 </span>            :          the current buffer window, and have estimates for the scales.*/
+<span class="lineNum">     512 </span><span class="lineNoCov">          0 :       nframes[0]=_enc-&gt;rc.nframes[0];</span>
+<span class="lineNum">     513 </span><span class="lineNoCov">          0 :       nframes[1]=_enc-&gt;rc.nframes[1];</span>
+<span class="lineNum">     514 </span><span class="lineNoCov">          0 :       scale_sum[0]=_enc-&gt;rc.scale_sum[0];</span>
+<span class="lineNum">     515 </span><span class="lineNoCov">          0 :       scale_sum[1]=_enc-&gt;rc.scale_sum[1];</span>
+<span class="lineNum">     516 </span>            :       /*The window size can be slightly larger than the buffer window for VFR
+<span class="lineNum">     517 </span>            :          content; clamp it down, if appropriate (the excess will all be dup
+<span class="lineNum">     518 </span>            :          frames).*/
+<span class="lineNum">     519 </span><span class="lineNoCov">          0 :       buf_delay=OC_MINI(_enc-&gt;rc.scale_window_end-_enc-&gt;rc.scale_window0,</span>
+<span class="lineNum">     520 </span>            :        _enc-&gt;rc.buf_delay);
+<span class="lineNum">     521 </span>            :       /*If we're approaching the end of the file, add some slack to keep us
+<span class="lineNum">     522 </span>            :          from slamming into a rail.
+<span class="lineNum">     523 </span>            :         Our rate accuracy goes down, but it keeps the result sensible.
+<span class="lineNum">     524 </span>            :         We position the target where the first forced keyframe beyond the end
+<span class="lineNum">     525 </span>            :          of the file would be (for consistency with 1-pass mode).*/
+<span class="lineNum">     526 </span><span class="lineNoCov">          0 :       buf_pad=OC_MINI(_enc-&gt;rc.buf_delay,_enc-&gt;state.keyframe_num</span>
+<span class="lineNum">     527 </span>            :        +_enc-&gt;keyframe_frequency_force-_enc-&gt;rc.scale_window0);
+<span class="lineNum">     528 </span><span class="lineNoCov">          0 :       if(buf_delay&lt;buf_pad)buf_pad-=buf_delay;</span>
+<span class="lineNum">     529 </span>            :       else{
+<span class="lineNum">     530 </span>            :         /*Otherwise, search for the last keyframe in the buffer window and
+<span class="lineNum">     531 </span>            :            target that.*/
+<span class="lineNum">     532 </span><span class="lineNoCov">          0 :         buf_pad=0;</span>
+<span class="lineNum">     533 </span>            :         /*TODO: Currently we only do this when using a finite buffer; we could
+<span class="lineNum">     534 </span>            :            save the position of the last keyframe in the summary data and do it
+<span class="lineNum">     535 </span>            :            with a whole-file buffer as well, but it isn't likely to make a
+<span class="lineNum">     536 </span>            :            difference.*/
+<span class="lineNum">     537 </span><span class="lineNoCov">          0 :         if(_enc-&gt;rc.frame_metrics!=NULL){</span>
+<span class="lineNum">     538 </span>            :           int fmi;
+<span class="lineNum">     539 </span>            :           int fm_tail;
+<span class="lineNum">     540 </span><span class="lineNoCov">          0 :           fm_tail=_enc-&gt;rc.frame_metrics_head+_enc-&gt;rc.nframe_metrics;</span>
+<span class="lineNum">     541 </span><span class="lineNoCov">          0 :           if(fm_tail&gt;=_enc-&gt;rc.cframe_metrics)fm_tail-=_enc-&gt;rc.cframe_metrics;</span>
+<span class="lineNum">     542 </span><span class="lineNoCov">          0 :           for(fmi=fm_tail;;){</span>
+<span class="lineNum">     543 </span>            :             oc_frame_metrics *m;
+<span class="lineNum">     544 </span><span class="lineNoCov">          0 :             fmi--;</span>
+<span class="lineNum">     545 </span><span class="lineNoCov">          0 :             if(fmi&lt;0)fmi+=_enc-&gt;rc.cframe_metrics;</span>
+<span class="lineNum">     546 </span>            :             /*Stop before we remove the first frame.*/
+<span class="lineNum">     547 </span><span class="lineNoCov">          0 :             if(fmi==_enc-&gt;rc.frame_metrics_head)break;</span>
+<span class="lineNum">     548 </span><span class="lineNoCov">          0 :             m=_enc-&gt;rc.frame_metrics+fmi;</span>
+<span class="lineNum">     549 </span>            :             /*If we find a keyframe, remove it and everything past it.*/
+<span class="lineNum">     550 </span><span class="lineNoCov">          0 :             if(m-&gt;frame_type==OC_INTRA_FRAME){</span>
+<span class="lineNum">     551 </span>            :               do{
+<span class="lineNum">     552 </span><span class="lineNoCov">          0 :                 qti=m-&gt;frame_type;</span>
+<span class="lineNum">     553 </span><span class="lineNoCov">          0 :                 nframes[qti]--;</span>
+<span class="lineNum">     554 </span><span class="lineNoCov">          0 :                 scale_sum[qti]-=oc_bexp_q24(m-&gt;log_scale);</span>
+<span class="lineNum">     555 </span><span class="lineNoCov">          0 :                 buf_delay-=m-&gt;dup_count+1;</span>
+<span class="lineNum">     556 </span><span class="lineNoCov">          0 :                 fmi++;</span>
+<span class="lineNum">     557 </span><span class="lineNoCov">          0 :                 if(fmi&gt;=_enc-&gt;rc.cframe_metrics)fmi=0;</span>
+<span class="lineNum">     558 </span><span class="lineNoCov">          0 :                 m=_enc-&gt;rc.frame_metrics+fmi;</span>
+<span class="lineNum">     559 </span>            :               }
+<span class="lineNum">     560 </span><span class="lineNoCov">          0 :               while(fmi!=fm_tail);</span>
+<span class="lineNum">     561 </span>            :               /*And stop scanning backwards.*/
+<span class="lineNum">     562 </span>            :               break;
+<span class="lineNum">     563 </span>            :             }
+<span class="lineNum">     564 </span>            :           }
+<span class="lineNum">     565 </span>            :         }
+<span class="lineNum">     566 </span>            :       }
+<span class="lineNum">     567 </span>            :       /*If we're not using the same frame type as in pass 1 (because someone
+<span class="lineNum">     568 </span>            :          changed the keyframe interval), remove that scale estimate.
+<span class="lineNum">     569 </span>            :         We'll add in a replacement for the correct frame type below.*/
+<span class="lineNum">     570 </span><span class="lineNoCov">          0 :       qti=_enc-&gt;rc.cur_metrics.frame_type;</span>
+<span class="lineNum">     571 </span><span class="lineNoCov">          0 :       if(qti!=_qti){</span>
+<span class="lineNum">     572 </span><span class="lineNoCov">          0 :         nframes[qti]--;</span>
+<span class="lineNum">     573 </span><span class="lineNoCov">          0 :         scale_sum[qti]-=oc_bexp_q24(_enc-&gt;rc.cur_metrics.log_scale);</span>
+<span class="lineNum">     574 </span>            :       }
+<span class="lineNum">     575 </span>            :       /*Compute log_scale estimates for each frame type from the pass-1 scales
+<span class="lineNum">     576 </span>            :          we measured in the current window.*/
+<span class="lineNum">     577 </span><span class="lineNoCov">          0 :       for(qti=0;qti&lt;2;qti++){</span>
+<span class="lineNum">     578 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.log_scale[qti]=nframes[qti]&gt;0?</span>
+<span class="lineNum">     579 </span><span class="lineNoCov">          0 :          oc_blog64(scale_sum[qti])-oc_blog64(nframes[qti])-OC_Q57(24):</span>
+<span class="lineNum">     580 </span><span class="lineNoCov">          0 :          -_enc-&gt;rc.log_npixels;</span>
+<span class="lineNum">     581 </span>            :       }
+<span class="lineNum">     582 </span>            :       /*If we're not using the same frame type as in pass 1, add a scale
+<span class="lineNum">     583 </span>            :          estimate for the corresponding frame using the current low-pass
+<span class="lineNum">     584 </span>            :          filter value.
+<span class="lineNum">     585 </span>            :         This is mostly to ensure we have a valid estimate even when pass 1 had
+<span class="lineNum">     586 </span>            :          no frames of this type in the buffer window.
+<span class="lineNum">     587 </span>            :         TODO: We could also plan ahead and figure out how many keyframes we'll
+<span class="lineNum">     588 </span>            :          be forced to add in the current buffer window.*/
+<span class="lineNum">     589 </span><span class="lineNoCov">          0 :       qti=_enc-&gt;rc.cur_metrics.frame_type;</span>
+<span class="lineNum">     590 </span><span class="lineNoCov">          0 :       if(qti!=_qti){</span>
+<span class="lineNum">     591 </span>            :         ogg_int64_t scale;
+<span class="lineNum">     592 </span><span class="lineNoCov">          0 :         scale=_enc-&gt;rc.log_scale[_qti]&lt;OC_Q57(23)?</span>
+<span class="lineNum">     593 </span><span class="lineNoCov">          0 :          oc_bexp64(_enc-&gt;rc.log_scale[_qti]+OC_Q57(24)):0x7FFFFFFFFFFFLL;</span>
+<span class="lineNum">     594 </span><span class="lineNoCov">          0 :         scale*=nframes[_qti];</span>
+<span class="lineNum">     595 </span><span class="lineNoCov">          0 :         nframes[_qti]++;</span>
+<span class="lineNum">     596 </span><span class="lineNoCov">          0 :         scale+=oc_bexp_q24(log_cur_scale&gt;&gt;33);</span>
+<span class="lineNum">     597 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.log_scale[_qti]=oc_blog64(scale)</span>
+<span class="lineNum">     598 </span><span class="lineNoCov">          0 :          -oc_blog64(nframes[qti])-OC_Q57(24);</span>
+<span class="lineNum">     599 </span>            :       }
+<span class="lineNum">     600 </span><span class="lineNoCov">          0 :       else log_cur_scale=(ogg_int64_t)_enc-&gt;rc.cur_metrics.log_scale&lt;&lt;33;</span>
+<span class="lineNum">     601 </span>            :       /*Add the padding from above.
+<span class="lineNum">     602 </span>            :         This basically reverts to 1-pass estimations in the last keyframe
+<span class="lineNum">     603 </span>            :          interval.*/
+<span class="lineNum">     604 </span><span class="lineNoCov">          0 :       if(buf_pad&gt;0){</span>
+<span class="lineNum">     605 </span>            :         ogg_int64_t scale;
+<span class="lineNum">     606 </span>            :         int         nextra_frames;
+<span class="lineNum">     607 </span>            :         /*Extend the buffer.*/
+<span class="lineNum">     608 </span><span class="lineNoCov">          0 :         buf_delay+=buf_pad;</span>
+<span class="lineNum">     609 </span>            :         /*Add virtual delta frames according to the estimated drop count.*/
+<span class="lineNum">     610 </span><span class="lineNoCov">          0 :         nextra_frames=oc_rc_scale_drop(&amp;_enc-&gt;rc,buf_pad);</span>
+<span class="lineNum">     611 </span>            :         /*And blend in the low-pass filtered scale according to how many frames
+<span class="lineNum">     612 </span>            :            we added.*/
+<span class="lineNum">     613 </span><span class="lineNoCov">          0 :         scale=</span>
+<span class="lineNum">     614 </span><span class="lineNoCov">          0 :          oc_bexp64(_enc-&gt;rc.log_scale[1]+OC_Q57(24))*(ogg_int64_t)nframes[1]</span>
+<span class="lineNum">     615 </span><span class="lineNoCov">          0 :          +oc_bexp_q24(_enc-&gt;rc.scalefilter[1].y[0])*(ogg_int64_t)nextra_frames;</span>
+<span class="lineNum">     616 </span><span class="lineNoCov">          0 :         nframes[1]+=nextra_frames;</span>
+<span class="lineNum">     617 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.log_scale[1]=oc_blog64(scale)-oc_blog64(nframes[1])-OC_Q57(24);</span>
+<span class="lineNum">     618 </span>            :       }
+<span class="lineNum">     619 </span><span class="lineNoCov">          0 :     }break;</span>
+<span class="lineNum">     620 </span>            :   }
+<span class="lineNum">     621 </span>            :   /*If we've been missing our target, add a penalty term.*/
+<span class="lineNum">     622 </span><span class="lineNoCov">          0 :   rate_bias=(_enc-&gt;rc.rate_bias/(_enc-&gt;state.curframe_num+1000))*</span>
+<span class="lineNum">     623 </span><span class="lineNoCov">          0 :    (buf_delay-buf_pad);</span>
+<span class="lineNum">     624 </span>            :   /*rate_total is the total bits available over the next buf_delay frames.*/
+<span class="lineNum">     625 </span><span class="lineNoCov">          0 :   rate_total=_enc-&gt;rc.fullness-_enc-&gt;rc.target+rate_bias</span>
+<span class="lineNum">     626 </span><span class="lineNoCov">          0 :    +buf_delay*_enc-&gt;rc.bits_per_frame;</span>
+<span class="lineNum">     627 </span><span class="lineNoCov">          0 :   log_scale0=_enc-&gt;rc.log_scale[_qti]+_enc-&gt;rc.log_npixels;</span>
+<span class="lineNum">     628 </span>            :   /*If there aren't enough bits to achieve our desired fullness level, use the
+<span class="lineNum">     629 </span>            :      minimum quality permitted.*/
+<span class="lineNum">     630 </span><span class="lineNoCov">          0 :   if(rate_total&lt;=buf_delay)log_qtarget=OC_QUANT_MAX_LOG;</span>
+<span class="lineNum">     631 </span>            :   else{
+<span class="lineNum">     632 </span>            :     static const ogg_int64_t LOG_KEY_RATIO=0x0137222BB70747BALL;
+<span class="lineNum">     633 </span>            :     ogg_int64_t log_scale1;
+<span class="lineNum">     634 </span>            :     ogg_int64_t rlo;
+<span class="lineNum">     635 </span>            :     ogg_int64_t rhi;
+<span class="lineNum">     636 </span><span class="lineNoCov">          0 :     log_scale1=_enc-&gt;rc.log_scale[1-_qti]+_enc-&gt;rc.log_npixels;</span>
+<span class="lineNum">     637 </span><span class="lineNoCov">          0 :     rlo=0;</span>
+<span class="lineNum">     638 </span><span class="lineNoCov">          0 :     rhi=(rate_total+nframes[_qti]-1)/nframes[_qti];</span>
+<span class="lineNum">     639 </span><span class="lineNoCov">          0 :     while(rlo&lt;rhi){</span>
+<span class="lineNum">     640 </span>            :       ogg_int64_t curr;
+<span class="lineNum">     641 </span>            :       ogg_int64_t rdiff;
+<span class="lineNum">     642 </span>            :       ogg_int64_t log_rpow;
+<span class="lineNum">     643 </span>            :       ogg_int64_t rscale;
+<span class="lineNum">     644 </span><span class="lineNoCov">          0 :       curr=rlo+rhi&gt;&gt;1;</span>
+<span class="lineNum">     645 </span><span class="lineNoCov">          0 :       log_rpow=oc_blog64(curr)-log_scale0;</span>
+<span class="lineNum">     646 </span><span class="lineNoCov">          0 :       log_rpow=(log_rpow+(_enc-&gt;rc.exp[_qti]&gt;&gt;1))/_enc-&gt;rc.exp[_qti];</span>
+<span class="lineNum">     647 </span><span class="lineNoCov">          0 :       if(_qti)log_rpow+=LOG_KEY_RATIO&gt;&gt;6;</span>
+<span class="lineNum">     648 </span><span class="lineNoCov">          0 :       else log_rpow-=LOG_KEY_RATIO&gt;&gt;6;</span>
+<span class="lineNum">     649 </span><span class="lineNoCov">          0 :       log_rpow*=_enc-&gt;rc.exp[1-_qti];</span>
+<span class="lineNum">     650 </span><span class="lineNoCov">          0 :       rscale=nframes[1-_qti]*oc_bexp64(log_scale1+log_rpow);</span>
+<span class="lineNum">     651 </span><span class="lineNoCov">          0 :       rdiff=nframes[_qti]*curr+rscale-rate_total;</span>
+<span class="lineNum">     652 </span><span class="lineNoCov">          0 :       if(rdiff&lt;0)rlo=curr+1;</span>
+<span class="lineNum">     653 </span><span class="lineNoCov">          0 :       else if(rdiff&gt;0)rhi=curr-1;</span>
+<span class="lineNum">     654 </span>            :       else break;
+<span class="lineNum">     655 </span>            :     }
+<span class="lineNum">     656 </span><span class="lineNoCov">          0 :     log_qtarget=OC_Q57(2)-((oc_blog64(rlo)-log_scale0+(_enc-&gt;rc.exp[_qti]&gt;&gt;1))/</span>
+<span class="lineNum">     657 </span><span class="lineNoCov">          0 :      _enc-&gt;rc.exp[_qti]&lt;&lt;6);</span>
+<span class="lineNum">     658 </span><span class="lineNoCov">          0 :     log_qtarget=OC_MINI(log_qtarget,OC_QUANT_MAX_LOG);</span>
+<span class="lineNum">     659 </span>            :   }
+<span class="lineNum">     660 </span>            :   /*The above allocation looks only at the total rate we'll accumulate in the
+<span class="lineNum">     661 </span>            :      next buf_delay frames.
+<span class="lineNum">     662 </span>            :     However, we could overflow the buffer on the very next frame, so check for
+<span class="lineNum">     663 </span>            :      that here, if we're not using a soft target.*/
+<span class="lineNum">     664 </span><span class="lineNoCov">          0 :   exp0=_enc-&gt;rc.exp[_qti];</span>
+<span class="lineNum">     665 </span><span class="lineNoCov">          0 :   if(_enc-&gt;rc.cap_overflow){</span>
+<span class="lineNum">     666 </span>            :     ogg_int64_t margin;
+<span class="lineNum">     667 </span>            :     ogg_int64_t soft_limit;
+<span class="lineNum">     668 </span>            :     ogg_int64_t log_soft_limit;
+<span class="lineNum">     669 </span>            :     /*Allow 3% of the buffer for prediction error.
+<span class="lineNum">     670 </span>            :       This should be plenty, and we don't mind if we go a bit over; we only
+<span class="lineNum">     671 </span>            :        want to keep these bits from being completely wasted.*/
+<span class="lineNum">     672 </span><span class="lineNoCov">          0 :     margin=_enc-&gt;rc.max+31&gt;&gt;5;</span>
+<span class="lineNum">     673 </span>            :     /*We want to use at least this many bits next frame.*/
+<span class="lineNum">     674 </span><span class="lineNoCov">          0 :     soft_limit=_enc-&gt;rc.fullness+_enc-&gt;rc.bits_per_frame-(_enc-&gt;rc.max-margin);</span>
+<span class="lineNum">     675 </span><span class="lineNoCov">          0 :     log_soft_limit=oc_blog64(soft_limit);</span>
+<span class="lineNum">     676 </span>            :     /*If we're predicting we won't use that many...*/
+<span class="lineNum">     677 </span><span class="lineNoCov">          0 :     log_qexp=(log_qtarget-OC_Q57(2)&gt;&gt;6)*exp0;</span>
+<span class="lineNum">     678 </span><span class="lineNoCov">          0 :     if(log_scale0-log_qexp&lt;log_soft_limit){</span>
+<span class="lineNum">     679 </span>            :       /*Scale the adjustment based on how far into the margin we are.*/
+<span class="lineNum">     680 </span><span class="lineNoCov">          0 :       log_qexp+=(log_scale0-log_soft_limit-log_qexp&gt;&gt;32)*</span>
+<span class="lineNum">     681 </span><span class="lineNoCov">          0 :        ((OC_MINI(margin,soft_limit)&lt;&lt;32)/margin);</span>
+<span class="lineNum">     682 </span><span class="lineNoCov">          0 :       log_qtarget=((log_qexp+(exp0&gt;&gt;1))/exp0&lt;&lt;6)+OC_Q57(2);</span>
+<span class="lineNum">     683 </span>            :     }
+<span class="lineNum">     684 </span>            :   }
+<span class="lineNum">     685 </span>            :   /*If this was not one of the initial frames, limit the change in quality.*/
+<span class="lineNum">     686 </span><span class="lineNoCov">          0 :   old_qi=_enc-&gt;state.qis[0];</span>
+<span class="lineNum">     687 </span><span class="lineNoCov">          0 :   if(_clamp){</span>
+<span class="lineNum">     688 </span>            :     ogg_int64_t log_qmin;
+<span class="lineNum">     689 </span>            :     ogg_int64_t log_qmax;
+<span class="lineNum">     690 </span>            :     /*Clamp the target quantizer to within [0.8*Q,1.2*Q], where Q is the
+<span class="lineNum">     691 </span>            :        current quantizer.
+<span class="lineNum">     692 </span>            :       TODO: With user-specified quant matrices, we need to enlarge these limits
+<span class="lineNum">     693 </span>            :        if they don't actually let us change qi values.*/
+<span class="lineNum">     694 </span><span class="lineNoCov">          0 :     log_qmin=_enc-&gt;log_qavg[_qti][old_qi]-0x00A4D3C25E68DC58LL;</span>
+<span class="lineNum">     695 </span><span class="lineNoCov">          0 :     log_qmax=_enc-&gt;log_qavg[_qti][old_qi]+0x00A4D3C25E68DC58LL;</span>
+<span class="lineNum">     696 </span><span class="lineNoCov">          0 :     log_qtarget=OC_CLAMPI(log_qmin,log_qtarget,log_qmax);</span>
+<span class="lineNum">     697 </span>            :   }
+<span class="lineNum">     698 </span>            :   /*The above allocation looks only at the total rate we'll accumulate in the
+<span class="lineNum">     699 </span>            :      next buf_delay frames.
+<span class="lineNum">     700 </span>            :     However, we could bust the budget on the very next frame, so check for that
+<span class="lineNum">     701 </span>            :      here, if we're not using a soft target.*/
+<span class="lineNum">     702 </span>            :   /* Disabled when our minimum qi &gt; 0; if we saturate log_qtarget to
+<span class="lineNum">     703 </span>            :      to the maximum possible size when we have a minimum qi, the
+<span class="lineNum">     704 </span>            :      resulting lambda will interact very strangely with SKIP.  The
+<span class="lineNum">     705 </span>            :      resulting artifacts look like waterfalls. */
+<span class="lineNum">     706 </span><span class="lineNoCov">          0 :   if(_enc-&gt;state.info.quality==0){</span>
+<span class="lineNum">     707 </span>            :     ogg_int64_t log_hard_limit;
+<span class="lineNum">     708 </span>            :     /*Compute the maximum number of bits we can use in the next frame.
+<span class="lineNum">     709 </span>            :       Allow 50% of the rate for a single frame for prediction error.
+<span class="lineNum">     710 </span>            :       This may not be enough for keyframes or sudden changes in complexity.*/
+<span class="lineNum">     711 </span><span class="lineNoCov">          0 :     log_hard_limit=oc_blog64(_enc-&gt;rc.fullness+(_enc-&gt;rc.bits_per_frame&gt;&gt;1));</span>
+<span class="lineNum">     712 </span>            :     /*If we're predicting we'll use more than this...*/
+<span class="lineNum">     713 </span><span class="lineNoCov">          0 :     log_qexp=(log_qtarget-OC_Q57(2)&gt;&gt;6)*exp0;</span>
+<span class="lineNum">     714 </span><span class="lineNoCov">          0 :     if(log_scale0-log_qexp&gt;log_hard_limit){</span>
+<span class="lineNum">     715 </span>            :       /*Force the target to hit our limit exactly.*/
+<span class="lineNum">     716 </span><span class="lineNoCov">          0 :       log_qexp=log_scale0-log_hard_limit;</span>
+<span class="lineNum">     717 </span><span class="lineNoCov">          0 :       log_qtarget=((log_qexp+(exp0&gt;&gt;1))/exp0&lt;&lt;6)+OC_Q57(2);</span>
+<span class="lineNum">     718 </span>            :       /*If that target is unreasonable, oh well; we'll have to drop.*/
+<span class="lineNum">     719 </span><span class="lineNoCov">          0 :       log_qtarget=OC_MINI(log_qtarget,OC_QUANT_MAX_LOG);</span>
+<span class="lineNum">     720 </span>            :     }
+<span class="lineNum">     721 </span>            :   }
+<span class="lineNum">     722 </span>            :   /*Compute a final estimate of the number of bits we plan to use.*/
+<span class="lineNum">     723 </span><span class="lineNoCov">          0 :   log_qexp=(log_qtarget-OC_Q57(2)&gt;&gt;6)*_enc-&gt;rc.exp[_qti];</span>
+<span class="lineNum">     724 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.rate_bias+=oc_bexp64(log_cur_scale+_enc-&gt;rc.log_npixels-log_qexp);</span>
+<span class="lineNum">     725 </span><span class="lineNoCov">          0 :   qi=oc_enc_find_qi_for_target(_enc,_qti,old_qi,</span>
+<span class="lineNum">     726 </span>            :    _enc-&gt;state.info.quality,log_qtarget);
+<span class="lineNum">     727 </span>            :   /*Save the quantizer target for lambda calculations.*/
+<span class="lineNum">     728 </span><span class="lineNoCov">          0 :   _enc-&gt;rc.log_qtarget=log_qtarget;</span>
+<span class="lineNum">     729 </span><span class="lineNoCov">          0 :   return qi;</span>
+<a name="730"><span class="lineNum">     730 </span>            : }</a>
+<span class="lineNum">     731 </span>            : 
+<span class="lineNum">     732 </span><span class="lineNoCov">          0 : int oc_enc_update_rc_state(oc_enc_ctx *_enc,</span>
+<span class="lineNum">     733 </span>            :  long _bits,int _qti,int _qi,int _trial,int _droppable){
+<span class="lineNum">     734 </span>            :   ogg_int64_t buf_delta;
+<span class="lineNum">     735 </span>            :   ogg_int64_t log_scale;
+<span class="lineNum">     736 </span>            :   int         dropped;
+<span class="lineNum">     737 </span><span class="lineNoCov">          0 :   dropped=0;</span>
+<span class="lineNum">     738 </span>            :   /* Drop frames also disabled for now in the case of infinite-buffer
+<span class="lineNum">     739 </span>            :      two-pass mode */
+<span class="lineNum">     740 </span><span class="lineNoCov">          0 :   if(!_enc-&gt;rc.drop_frames||_enc-&gt;rc.twopass&amp;&amp;_enc-&gt;rc.frame_metrics==NULL){</span>
+<span class="lineNum">     741 </span><span class="lineNoCov">          0 :     _droppable=0;</span>
+<span class="lineNum">     742 </span>            :   }
+<span class="lineNum">     743 </span><span class="lineNoCov">          0 :   buf_delta=_enc-&gt;rc.bits_per_frame*(1+_enc-&gt;dup_count);</span>
+<span class="lineNum">     744 </span><span class="lineNoCov">          0 :   if(_bits&lt;=0){</span>
+<span class="lineNum">     745 </span>            :     /*We didn't code any blocks in this frame.*/
+<span class="lineNum">     746 </span>            :     log_scale=OC_Q57(-64);
+<span class="lineNum">     747 </span>            :     _bits=0;
+<span class="lineNum">     748 </span>            :   }
+<span class="lineNum">     749 </span>            :   else{
+<span class="lineNum">     750 </span>            :     ogg_int64_t log_bits;
+<span class="lineNum">     751 </span>            :     ogg_int64_t log_qexp;
+<span class="lineNum">     752 </span>            :     /*Compute the estimated scale factor for this frame type.*/
+<span class="lineNum">     753 </span><span class="lineNoCov">          0 :     log_bits=oc_blog64(_bits);</span>
+<span class="lineNum">     754 </span><span class="lineNoCov">          0 :     log_qexp=_enc-&gt;rc.log_qtarget-OC_Q57(2);</span>
+<span class="lineNum">     755 </span><span class="lineNoCov">          0 :     log_qexp=(log_qexp&gt;&gt;6)*(_enc-&gt;rc.exp[_qti]);</span>
+<span class="lineNum">     756 </span><span class="lineNoCov">          0 :     log_scale=OC_MINI(log_bits-_enc-&gt;rc.log_npixels+log_qexp,OC_Q57(16));</span>
+<span class="lineNum">     757 </span>            :   }
+<span class="lineNum">     758 </span>            :   /*Special two-pass processing.*/
+<span class="lineNum">     759 </span><span class="lineNoCov">          0 :   switch(_enc-&gt;rc.twopass){</span>
+<span class="lineNum">     760 </span>            :     case 1:{
+<span class="lineNum">     761 </span>            :       /*Pass 1 mode: save the metrics for this frame.*/
+<span class="lineNum">     762 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.cur_metrics.log_scale=oc_q57_to_q24(log_scale);</span>
+<span class="lineNum">     763 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.cur_metrics.dup_count=_enc-&gt;dup_count;</span>
+<span class="lineNum">     764 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.cur_metrics.frame_type=_enc-&gt;state.frame_type;</span>
+<span class="lineNum">     765 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.cur_metrics.activity_avg=_enc-&gt;activity_avg;</span>
+<span class="lineNum">     766 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">     767 </span><span class="lineNoCov">          0 :     }break;</span>
+<span class="lineNum">     768 </span>            :     case 2:{
+<span class="lineNum">     769 </span>            :       /*Pass 2 mode:*/
+<span class="lineNum">     770 </span><span class="lineNoCov">          0 :       if(!_trial){</span>
+<span class="lineNum">     771 </span>            :         ogg_int64_t next_frame_num;
+<span class="lineNum">     772 </span>            :         int         qti;
+<span class="lineNum">     773 </span>            :         /*Move the current metrics back one frame.*/
+<span class="lineNum">     774 </span><span class="lineNoCov">          0 :         *&amp;_enc-&gt;rc.prev_metrics=*&amp;_enc-&gt;rc.cur_metrics;</span>
+<span class="lineNum">     775 </span><span class="lineNoCov">          0 :         next_frame_num=_enc-&gt;state.curframe_num+_enc-&gt;dup_count+1;</span>
+<span class="lineNum">     776 </span>            :         /*Back out the last frame's statistics from the sliding window.*/
+<span class="lineNum">     777 </span><span class="lineNoCov">          0 :         qti=_enc-&gt;rc.prev_metrics.frame_type;</span>
+<span class="lineNum">     778 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.frames_left[qti]--;</span>
+<span class="lineNum">     779 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.frames_left[2]-=_enc-&gt;rc.prev_metrics.dup_count;</span>
+<span class="lineNum">     780 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.nframes[qti]--;</span>
+<span class="lineNum">     781 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.nframes[2]-=_enc-&gt;rc.prev_metrics.dup_count;</span>
+<span class="lineNum">     782 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.scale_sum[qti]-=oc_bexp_q24(_enc-&gt;rc.prev_metrics.log_scale);</span>
+<span class="lineNum">     783 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.scale_window0=(int)next_frame_num;</span>
+<span class="lineNum">     784 </span>            :         /*Free the corresponding entry in the circular buffer.*/
+<span class="lineNum">     785 </span><span class="lineNoCov">          0 :         if(_enc-&gt;rc.frame_metrics!=NULL){</span>
+<span class="lineNum">     786 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.nframe_metrics--;</span>
+<span class="lineNum">     787 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.frame_metrics_head++;</span>
+<span class="lineNum">     788 </span><span class="lineNoCov">          0 :           if(_enc-&gt;rc.frame_metrics_head&gt;=_enc-&gt;rc.cframe_metrics){</span>
+<span class="lineNum">     789 </span><span class="lineNoCov">          0 :             _enc-&gt;rc.frame_metrics_head=0;</span>
+<span class="lineNum">     790 </span>            :           }
+<span class="lineNum">     791 </span>            :         }
+<span class="lineNum">     792 </span>            :         /*Mark us ready for the next 2-pass packet.*/
+<span class="lineNum">     793 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">     794 </span>            :         /*Update state, so the user doesn't have to keep calling 2pass_in after
+<span class="lineNum">     795 </span>            :            they've fed in all the data when we're using a finite buffer.*/
+<span class="lineNum">     796 </span><span class="lineNoCov">          0 :         _enc-&gt;prev_dup_count=_enc-&gt;dup_count;</span>
+<span class="lineNum">     797 </span><span class="lineNoCov">          0 :         oc_enc_rc_2pass_in(_enc,NULL,0);</span>
+<span class="lineNum">     798 </span>            :       }
+<span class="lineNum">     799 </span>            :     }break;
+<span class="lineNum">     800 </span>            :   }
+<span class="lineNum">     801 </span>            :   /*Common to all passes:*/
+<span class="lineNum">     802 </span><span class="lineNoCov">          0 :   if(_bits&gt;0){</span>
+<span class="lineNum">     803 </span><span class="lineNoCov">          0 :     if(_trial){</span>
+<span class="lineNum">     804 </span>            :       oc_iir_filter *f;
+<span class="lineNum">     805 </span>            :       /*Use the estimated scale factor directly if this was a trial.*/
+<span class="lineNum">     806 </span><span class="lineNoCov">          0 :       f=_enc-&gt;rc.scalefilter+_qti;</span>
+<span class="lineNum">     807 </span><span class="lineNoCov">          0 :       f-&gt;y[1]=f-&gt;y[0]=f-&gt;x[1]=f-&gt;x[0]=oc_q57_to_q24(log_scale);</span>
+<span class="lineNum">     808 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.log_scale[_qti]=log_scale;</span>
+<span class="lineNum">     809 </span>            :     }
+<span class="lineNum">     810 </span>            :     else{
+<span class="lineNum">     811 </span>            :       /*Lengthen the time constant for the INTER filter as we collect more
+<span class="lineNum">     812 </span>            :          frame statistics, until we reach our target.*/
+<span class="lineNum">     813 </span><span class="lineNoCov">          0 :       if(_enc-&gt;rc.inter_delay&lt;_enc-&gt;rc.inter_delay_target&amp;&amp;</span>
+<span class="lineNum">     814 </span><span class="lineNoCov">          0 :        _enc-&gt;rc.inter_count&gt;=_enc-&gt;rc.inter_delay&amp;&amp;_qti==OC_INTER_FRAME){</span>
+<span class="lineNum">     815 </span><span class="lineNoCov">          0 :         oc_iir_filter_reinit(&amp;_enc-&gt;rc.scalefilter[1],++_enc-&gt;rc.inter_delay);</span>
+<span class="lineNum">     816 </span>            :       }
+<span class="lineNum">     817 </span>            :       /*Otherwise update the low-pass scale filter for this frame type,
+<span class="lineNum">     818 </span>            :          regardless of whether or not we dropped this frame.*/
+<span class="lineNum">     819 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.log_scale[_qti]=oc_iir_filter_update(</span>
+<span class="lineNum">     820 </span><span class="lineNoCov">          0 :        _enc-&gt;rc.scalefilter+_qti,oc_q57_to_q24(log_scale))&lt;&lt;33;</span>
+<span class="lineNum">     821 </span>            :       /*If this frame busts our budget, it must be dropped.*/
+<span class="lineNum">     822 </span><span class="lineNoCov">          0 :       if(_droppable&amp;&amp;_enc-&gt;rc.fullness+buf_delta&lt;_bits){</span>
+<span class="lineNum">     823 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.prev_drop_count+=1+_enc-&gt;dup_count;</span>
+<span class="lineNum">     824 </span><span class="lineNoCov">          0 :         _bits=0;</span>
+<span class="lineNum">     825 </span><span class="lineNoCov">          0 :         dropped=1;</span>
+<span class="lineNum">     826 </span>            :       }
+<span class="lineNum">     827 </span>            :       else{
+<span class="lineNum">     828 </span>            :         ogg_uint32_t drop_count;
+<span class="lineNum">     829 </span>            :         /*Update a low-pass filter to estimate the &quot;real&quot; frame rate taking
+<span class="lineNum">     830 </span>            :            drops and duplicates into account.
+<span class="lineNum">     831 </span>            :           This is only done if the frame is coded, as it needs the final
+<span class="lineNum">     832 </span>            :            count of dropped frames.*/
+<span class="lineNum">     833 </span><span class="lineNoCov">          0 :         drop_count=_enc-&gt;rc.prev_drop_count+1;</span>
+<span class="lineNum">     834 </span><span class="lineNoCov">          0 :         if(drop_count&gt;0x7F)drop_count=0x7FFFFFFF;</span>
+<span class="lineNum">     835 </span><span class="lineNoCov">          0 :         else drop_count&lt;&lt;=24;</span>
+<span class="lineNum">     836 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.log_drop_scale=oc_blog64(oc_iir_filter_update(</span>
+<span class="lineNum">     837 </span><span class="lineNoCov">          0 :          &amp;_enc-&gt;rc.vfrfilter,drop_count))-OC_Q57(24);</span>
+<span class="lineNum">     838 </span>            :         /*Initialize the drop count for this frame to the user-requested dup
+<span class="lineNum">     839 </span>            :            count.
+<span class="lineNum">     840 </span>            :           It will be increased if we drop more frames.*/
+<span class="lineNum">     841 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.prev_drop_count=_enc-&gt;dup_count;</span>
+<span class="lineNum">     842 </span>            :       }
+<span class="lineNum">     843 </span>            :     }
+<span class="lineNum">     844 </span>            :     /*Increment the INTER frame count, for filter adaptation purposes.*/
+<span class="lineNum">     845 </span><span class="lineNoCov">          0 :     if(_enc-&gt;rc.inter_count&lt;INT_MAX)_enc-&gt;rc.inter_count+=_qti;</span>
+<span class="lineNum">     846 </span>            :   }
+<span class="lineNum">     847 </span>            :   /*Increase the drop count.*/
+<span class="lineNum">     848 </span><span class="lineNoCov">          0 :   else _enc-&gt;rc.prev_drop_count+=1+_enc-&gt;dup_count;</span>
+<span class="lineNum">     849 </span>            :   /*And update the buffer fullness level.*/
+<span class="lineNum">     850 </span><span class="lineNoCov">          0 :   if(!_trial){</span>
+<span class="lineNum">     851 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.fullness+=buf_delta-_bits;</span>
+<span class="lineNum">     852 </span>            :     /*If we're too quick filling the buffer and overflow is capped,
+<span class="lineNum">     853 </span>            :       that rate is lost forever.*/
+<span class="lineNum">     854 </span><span class="lineNoCov">          0 :     if(_enc-&gt;rc.cap_overflow&amp;&amp;_enc-&gt;rc.fullness&gt;_enc-&gt;rc.max){</span>
+<span class="lineNum">     855 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.fullness=_enc-&gt;rc.max;</span>
+<span class="lineNum">     856 </span>            :     }
+<span class="lineNum">     857 </span>            :     /*If we're too quick draining the buffer and underflow is capped,
+<span class="lineNum">     858 </span>            :       don't try to make up that rate later.*/
+<span class="lineNum">     859 </span><span class="lineNoCov">          0 :     if(_enc-&gt;rc.cap_underflow&amp;&amp;_enc-&gt;rc.fullness&lt;0){</span>
+<span class="lineNum">     860 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.fullness=0;</span>
+<span class="lineNum">     861 </span>            :     }
+<span class="lineNum">     862 </span>            :     /*Adjust the bias for the real bits we've used.*/
+<span class="lineNum">     863 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.rate_bias-=_bits;</span>
+<span class="lineNum">     864 </span>            :   }
+<span class="lineNum">     865 </span><span class="lineNoCov">          0 :   return dropped;</span>
+<span class="lineNum">     866 </span>            : }
+<span class="lineNum">     867 </span>            : 
+<span class="lineNum">     868 </span>            : #define OC_RC_2PASS_VERSION   (2)
+<span class="lineNum">     869 </span>            : #define OC_RC_2PASS_HDR_SZ    (38)
+<span class="lineNum">     870 </span>            : #define OC_RC_2PASS_PACKET_SZ (12)
+<span class="lineNum">     871 </span>            : 
+<span class="lineNum">     872 </span>            : static void oc_rc_buffer_val(oc_rc_state *_rc,ogg_int64_t _val,int _bytes){
+<span class="lineNum">     873 </span><span class="lineNoCov">          0 :   while(_bytes--&gt;0){</span>
+<span class="lineNum">     874 </span><span class="lineNoCov">          0 :     _rc-&gt;twopass_buffer[_rc-&gt;twopass_buffer_bytes++]=(unsigned char)(_val&amp;0xFF);</span>
+<span class="lineNum">     875 </span><span class="lineNoCov">          0 :     _val&gt;&gt;=8;</span>
+<span class="lineNum">     876 </span>            :   }
+<a name="877"><span class="lineNum">     877 </span>            : }</a>
+<span class="lineNum">     878 </span>            : 
+<span class="lineNum">     879 </span><span class="lineNoCov">          0 : int oc_enc_rc_2pass_out(oc_enc_ctx *_enc,unsigned char **_buf){</span>
+<span class="lineNum">     880 </span><span class="lineNoCov">          0 :   if(_enc-&gt;rc.twopass_buffer_bytes==0){</span>
+<span class="lineNum">     881 </span><span class="lineNoCov">          0 :     if(_enc-&gt;rc.twopass==0){</span>
+<span class="lineNum">     882 </span>            :       int qi;
+<span class="lineNum">     883 </span>            :       /*Pick first-pass qi for scale calculations.*/
+<span class="lineNum">     884 </span><span class="lineNoCov">          0 :       qi=oc_enc_select_qi(_enc,0,0);</span>
+<span class="lineNum">     885 </span><span class="lineNoCov">          0 :       _enc-&gt;state.nqis=1;</span>
+<span class="lineNum">     886 </span><span class="lineNoCov">          0 :       _enc-&gt;state.qis[0]=qi;</span>
+<span class="lineNum">     887 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.twopass=1;</span>
+<span class="lineNum">     888 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_total[0]=_enc-&gt;rc.frames_total[1]=</span>
+<span class="lineNum">     889 </span><span class="lineNoCov">          0 :        _enc-&gt;rc.frames_total[2]=0;</span>
+<span class="lineNum">     890 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.scale_sum[0]=_enc-&gt;rc.scale_sum[1]=0;</span>
+<span class="lineNum">     891 </span>            :       /*Fill in dummy summary values.*/
+<span class="lineNum">     892 </span><span class="lineNoCov">          0 :       oc_rc_buffer_val(&amp;_enc-&gt;rc,0x5032544F,4);</span>
+<span class="lineNum">     893 </span>            :       oc_rc_buffer_val(&amp;_enc-&gt;rc,OC_RC_2PASS_VERSION,4);
+<span class="lineNum">     894 </span>            :       oc_rc_buffer_val(&amp;_enc-&gt;rc,0,OC_RC_2PASS_HDR_SZ-8);
+<span class="lineNum">     895 </span>            :     }
+<span class="lineNum">     896 </span>            :     else{
+<span class="lineNum">     897 </span>            :       int qti;
+<span class="lineNum">     898 </span><span class="lineNoCov">          0 :       qti=_enc-&gt;rc.cur_metrics.frame_type;</span>
+<span class="lineNum">     899 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.scale_sum[qti]+=oc_bexp_q24(_enc-&gt;rc.cur_metrics.log_scale);</span>
+<span class="lineNum">     900 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_total[qti]++;</span>
+<span class="lineNum">     901 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_total[2]+=_enc-&gt;rc.cur_metrics.dup_count;</span>
+<span class="lineNum">     902 </span><span class="lineNoCov">          0 :       oc_rc_buffer_val(&amp;_enc-&gt;rc,</span>
+<span class="lineNum">     903 </span><span class="lineNoCov">          0 :        _enc-&gt;rc.cur_metrics.dup_count|_enc-&gt;rc.cur_metrics.frame_type&lt;&lt;31,4);</span>
+<span class="lineNum">     904 </span><span class="lineNoCov">          0 :       oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.cur_metrics.log_scale,4);</span>
+<span class="lineNum">     905 </span><span class="lineNoCov">          0 :       oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.cur_metrics.activity_avg,4);</span>
+<span class="lineNum">     906 </span>            :     }
+<span class="lineNum">     907 </span>            :   }
+<span class="lineNum">     908 </span><span class="lineNoCov">          0 :   else if(_enc-&gt;packet_state==OC_PACKET_DONE&amp;&amp;</span>
+<span class="lineNum">     909 </span>            :    _enc-&gt;rc.twopass_buffer_bytes!=OC_RC_2PASS_HDR_SZ){
+<span class="lineNum">     910 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">     911 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,0x5032544F,4);</span>
+<span class="lineNum">     912 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,OC_RC_2PASS_VERSION,4);</span>
+<span class="lineNum">     913 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.frames_total[0],4);</span>
+<span class="lineNum">     914 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.frames_total[1],4);</span>
+<span class="lineNum">     915 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.frames_total[2],4);</span>
+<span class="lineNum">     916 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.exp[0],1);</span>
+<span class="lineNum">     917 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.exp[1],1);</span>
+<span class="lineNum">     918 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.scale_sum[0],8);</span>
+<span class="lineNum">     919 </span><span class="lineNoCov">          0 :     oc_rc_buffer_val(&amp;_enc-&gt;rc,_enc-&gt;rc.scale_sum[1],8);</span>
+<span class="lineNum">     920 </span>            :   }
+<span class="lineNum">     921 </span>            :   else{
+<span class="lineNum">     922 </span>            :     /*The data for this frame has already been retrieved.*/
+<span class="lineNum">     923 </span><span class="lineNoCov">          0 :     *_buf=NULL;</span>
+<span class="lineNum">     924 </span><span class="lineNoCov">          0 :     return 0;</span>
+<span class="lineNum">     925 </span>            :   }
+<span class="lineNum">     926 </span><span class="lineNoCov">          0 :   *_buf=_enc-&gt;rc.twopass_buffer;</span>
+<span class="lineNum">     927 </span><span class="lineNoCov">          0 :   return _enc-&gt;rc.twopass_buffer_bytes;</span>
+<span class="lineNum">     928 </span>            : }
+<span class="lineNum">     929 </span>            : 
+<span class="lineNum">     930 </span>            : static size_t oc_rc_buffer_fill(oc_rc_state *_rc,
+<span class="lineNum">     931 </span>            :  unsigned char *_buf,size_t _bytes,size_t _consumed,size_t _goal){
+<span class="lineNum">     932 </span><span class="lineNoCov">          0 :   while(_rc-&gt;twopass_buffer_fill&lt;_goal&amp;&amp;_consumed&lt;_bytes){</span>
+<span class="lineNum">     933 </span><span class="lineNoCov">          0 :     _rc-&gt;twopass_buffer[_rc-&gt;twopass_buffer_fill++]=_buf[_consumed++];</span>
+<span class="lineNum">     934 </span>            :   }
+<span class="lineNum">     935 </span>            :   return _consumed;
+<span class="lineNum">     936 </span>            : }
+<span class="lineNum">     937 </span>            : 
+<span class="lineNum">     938 </span>            : static ogg_int64_t oc_rc_unbuffer_val(oc_rc_state *_rc,int _bytes){
+<span class="lineNum">     939 </span>            :   ogg_int64_t ret;
+<span class="lineNum">     940 </span>            :   int         shift;
+<span class="lineNum">     941 </span>            :   ret=0;
+<span class="lineNum">     942 </span>            :   shift=0;
+<span class="lineNum">     943 </span><span class="lineNoCov">          0 :   while(_bytes--&gt;0){</span>
+<span class="lineNum">     944 </span><span class="lineNoCov">          0 :     ret|=((ogg_int64_t)_rc-&gt;twopass_buffer[_rc-&gt;twopass_buffer_bytes++])&lt;&lt;shift;</span>
+<span class="lineNum">     945 </span><span class="lineNoCov">          0 :     shift+=8;</span>
+<span class="lineNum">     946 </span>            :   }
+<span class="lineNum">     947 </span>            :   return ret;
+<a name="948"><span class="lineNum">     948 </span>            : }</a>
+<span class="lineNum">     949 </span>            : 
+<span class="lineNum">     950 </span><span class="lineNoCov">          0 : int oc_enc_rc_2pass_in(oc_enc_ctx *_enc,unsigned char *_buf,size_t _bytes){</span>
+<span class="lineNum">     951 </span>            :   size_t consumed;
+<span class="lineNum">     952 </span><span class="lineNoCov">          0 :   consumed=0;</span>
+<span class="lineNum">     953 </span>            :   /*Enable pass 2 mode if this is the first call.*/
+<span class="lineNum">     954 </span><span class="lineNoCov">          0 :   if(_enc-&gt;rc.twopass==0){</span>
+<span class="lineNum">     955 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.twopass=2;</span>
+<span class="lineNum">     956 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.twopass_buffer_fill=0;</span>
+<span class="lineNum">     957 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.frames_total[0]=0;</span>
+<span class="lineNum">     958 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.nframe_metrics=0;</span>
+<span class="lineNum">     959 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.cframe_metrics=0;</span>
+<span class="lineNum">     960 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.frame_metrics_head=0;</span>
+<span class="lineNum">     961 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.scale_window0=0;</span>
+<span class="lineNum">     962 </span><span class="lineNoCov">          0 :     _enc-&gt;rc.scale_window_end=0;</span>
+<span class="lineNum">     963 </span>            :   }
+<span class="lineNum">     964 </span>            :   /*If we haven't got a valid summary header yet, try to parse one.*/
+<span class="lineNum">     965 </span><span class="lineNoCov">          0 :   if(_enc-&gt;rc.frames_total[0]==0){</span>
+<span class="lineNum">     966 </span><span class="lineNoCov">          0 :     if(!_buf){</span>
+<span class="lineNum">     967 </span>            :       int frames_needed;
+<span class="lineNum">     968 </span>            :       /*If we're using a whole-file buffer, we just need the first frame.
+<span class="lineNum">     969 </span>            :         Otherwise, we may need as many as one per buffer slot.*/
+<span class="lineNum">     970 </span><span class="lineNoCov">          0 :       frames_needed=_enc-&gt;rc.frame_metrics==NULL?1:_enc-&gt;rc.buf_delay;</span>
+<span class="lineNum">     971 </span><span class="lineNoCov">          0 :       return OC_RC_2PASS_HDR_SZ+frames_needed*OC_RC_2PASS_PACKET_SZ</span>
+<span class="lineNum">     972 </span><span class="lineNoCov">          0 :        -_enc-&gt;rc.twopass_buffer_fill;</span>
+<span class="lineNum">     973 </span>            :     }
+<span class="lineNum">     974 </span><span class="lineNoCov">          0 :     consumed=oc_rc_buffer_fill(&amp;_enc-&gt;rc,</span>
+<span class="lineNum">     975 </span>            :      _buf,_bytes,consumed,OC_RC_2PASS_HDR_SZ);
+<span class="lineNum">     976 </span><span class="lineNoCov">          0 :     if(_enc-&gt;rc.twopass_buffer_fill&gt;=OC_RC_2PASS_HDR_SZ){</span>
+<span class="lineNum">     977 </span>            :       ogg_int64_t scale_sum[2];
+<span class="lineNum">     978 </span>            :       int         exp[2];
+<span class="lineNum">     979 </span>            :       int         buf_delay;
+<span class="lineNum">     980 </span>            :       /*Read the summary header data.*/
+<span class="lineNum">     981 </span>            :       /*Check the magic value and version number.*/
+<span class="lineNum">     982 </span><span class="lineNoCov">          0 :       if(oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4)!=0x5032544F||</span>
+<span class="lineNum">     983 </span><span class="lineNoCov">          0 :        oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4)!=OC_RC_2PASS_VERSION){</span>
+<span class="lineNum">     984 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">     985 </span><span class="lineNoCov">          0 :         return TH_ENOTFORMAT;</span>
+<span class="lineNum">     986 </span>            :       }
+<span class="lineNum">     987 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_total[0]=(ogg_uint32_t)oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">     988 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_total[1]=(ogg_uint32_t)oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">     989 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_total[2]=(ogg_uint32_t)oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">     990 </span><span class="lineNoCov">          0 :       exp[0]=(int)oc_rc_unbuffer_val(&amp;_enc-&gt;rc,1);</span>
+<span class="lineNum">     991 </span><span class="lineNoCov">          0 :       exp[1]=(int)oc_rc_unbuffer_val(&amp;_enc-&gt;rc,1);</span>
+<span class="lineNum">     992 </span><span class="lineNoCov">          0 :       scale_sum[0]=oc_rc_unbuffer_val(&amp;_enc-&gt;rc,8);</span>
+<span class="lineNum">     993 </span><span class="lineNoCov">          0 :       scale_sum[1]=oc_rc_unbuffer_val(&amp;_enc-&gt;rc,8);</span>
+<span class="lineNum">     994 </span>            :       /*Make sure the file claims to have at least one frame.
+<span class="lineNum">     995 </span>            :         Otherwise we probably got the placeholder data from an aborted pass 1.
+<span class="lineNum">     996 </span>            :         Also make sure the total frame count doesn't overflow an integer.*/
+<span class="lineNum">     997 </span><span class="lineNoCov">          0 :       buf_delay=_enc-&gt;rc.frames_total[0]+_enc-&gt;rc.frames_total[1]</span>
+<span class="lineNum">     998 </span><span class="lineNoCov">          0 :        +_enc-&gt;rc.frames_total[2];</span>
+<span class="lineNum">     999 </span><span class="lineNoCov">          0 :       if(_enc-&gt;rc.frames_total[0]==0||buf_delay&lt;0||</span>
+<span class="lineNum">    1000 </span><span class="lineNoCov">          0 :        (ogg_uint32_t)buf_delay&lt;_enc-&gt;rc.frames_total[0]||</span>
+<span class="lineNum">    1001 </span>            :        (ogg_uint32_t)buf_delay&lt;_enc-&gt;rc.frames_total[1]){
+<span class="lineNum">    1002 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.frames_total[0]=0;</span>
+<span class="lineNum">    1003 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">    1004 </span><span class="lineNoCov">          0 :         return TH_EBADHEADER;</span>
+<span class="lineNum">    1005 </span>            :       }
+<span class="lineNum">    1006 </span>            :       /*Got a valid header; set up pass 2.*/
+<span class="lineNum">    1007 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_left[0]=_enc-&gt;rc.frames_total[0];</span>
+<span class="lineNum">    1008 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_left[1]=_enc-&gt;rc.frames_total[1];</span>
+<span class="lineNum">    1009 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.frames_left[2]=_enc-&gt;rc.frames_total[2];</span>
+<span class="lineNum">    1010 </span>            :       /*If the user hasn't specified a buffer size, use the whole file.*/
+<span class="lineNum">    1011 </span><span class="lineNoCov">          0 :       if(_enc-&gt;rc.frame_metrics==NULL){</span>
+<span class="lineNum">    1012 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.buf_delay=buf_delay;</span>
+<span class="lineNum">    1013 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.nframes[0]=_enc-&gt;rc.frames_total[0];</span>
+<span class="lineNum">    1014 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.nframes[1]=_enc-&gt;rc.frames_total[1];</span>
+<span class="lineNum">    1015 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.nframes[2]=_enc-&gt;rc.frames_total[2];</span>
+<span class="lineNum">    1016 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.scale_sum[0]=scale_sum[0];</span>
+<span class="lineNum">    1017 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.scale_sum[1]=scale_sum[1];</span>
+<span class="lineNum">    1018 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.scale_window_end=buf_delay;</span>
+<span class="lineNum">    1019 </span><span class="lineNoCov">          0 :         oc_enc_rc_reset(_enc);</span>
+<span class="lineNum">    1020 </span>            :       }
+<span class="lineNum">    1021 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.exp[0]=exp[0];</span>
+<span class="lineNum">    1022 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.exp[1]=exp[1];</span>
+<span class="lineNum">    1023 </span>            :       /*Clear the header data from the buffer to make room for packet data.*/
+<span class="lineNum">    1024 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.twopass_buffer_fill=0;</span>
+<span class="lineNum">    1025 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">    1026 </span>            :     }
+<span class="lineNum">    1027 </span>            :   }
+<span class="lineNum">    1028 </span><span class="lineNoCov">          0 :   if(_enc-&gt;rc.frames_total[0]!=0){</span>
+<span class="lineNum">    1029 </span>            :     ogg_int64_t curframe_num;
+<span class="lineNum">    1030 </span>            :     int         nframes_total;
+<span class="lineNum">    1031 </span><span class="lineNoCov">          0 :     curframe_num=_enc-&gt;state.curframe_num;</span>
+<span class="lineNum">    1032 </span><span class="lineNoCov">          0 :     if(curframe_num&gt;=0){</span>
+<span class="lineNum">    1033 </span>            :       /*We just encoded a frame; make sure things matched.*/
+<span class="lineNum">    1034 </span><span class="lineNoCov">          0 :       if(_enc-&gt;rc.prev_metrics.dup_count!=_enc-&gt;prev_dup_count){</span>
+<span class="lineNum">    1035 </span><span class="lineNoCov">          0 :         _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">    1036 </span><span class="lineNoCov">          0 :         return TH_EINVAL;</span>
+<span class="lineNum">    1037 </span>            :       }
+<span class="lineNum">    1038 </span>            :     }
+<span class="lineNum">    1039 </span><span class="lineNoCov">          0 :     curframe_num+=_enc-&gt;prev_dup_count+1;</span>
+<span class="lineNum">    1040 </span><span class="lineNoCov">          0 :     nframes_total=_enc-&gt;rc.frames_total[0]+_enc-&gt;rc.frames_total[1]</span>
+<span class="lineNum">    1041 </span><span class="lineNoCov">          0 :      +_enc-&gt;rc.frames_total[2];</span>
+<span class="lineNum">    1042 </span><span class="lineNoCov">          0 :     if(curframe_num&gt;=nframes_total){</span>
+<span class="lineNum">    1043 </span>            :       /*We don't want any more data after the last frame, and we don't want to
+<span class="lineNum">    1044 </span>            :          allow any more frames to be encoded.*/
+<span class="lineNum">    1045 </span><span class="lineNoCov">          0 :       _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">    1046 </span>            :     }
+<span class="lineNum">    1047 </span><span class="lineNoCov">          0 :     else if(_enc-&gt;rc.twopass_buffer_bytes==0){</span>
+<span class="lineNum">    1048 </span><span class="lineNoCov">          0 :       if(_enc-&gt;rc.frame_metrics==NULL){</span>
+<span class="lineNum">    1049 </span>            :         /*We're using a whole-file buffer:*/
+<span class="lineNum">    1050 </span><span class="lineNoCov">          0 :         if(!_buf)return OC_RC_2PASS_PACKET_SZ-_enc-&gt;rc.twopass_buffer_fill;</span>
+<span class="lineNum">    1051 </span><span class="lineNoCov">          0 :         consumed=oc_rc_buffer_fill(&amp;_enc-&gt;rc,</span>
+<span class="lineNum">    1052 </span>            :          _buf,_bytes,consumed,OC_RC_2PASS_PACKET_SZ);
+<span class="lineNum">    1053 </span><span class="lineNoCov">          0 :         if(_enc-&gt;rc.twopass_buffer_fill&gt;=OC_RC_2PASS_PACKET_SZ){</span>
+<span class="lineNum">    1054 </span>            :           ogg_uint32_t dup_count;
+<span class="lineNum">    1055 </span>            :           ogg_int32_t  log_scale;
+<span class="lineNum">    1056 </span>            :           unsigned     activity;
+<span class="lineNum">    1057 </span>            :           int          qti;
+<span class="lineNum">    1058 </span>            :           int          arg;
+<span class="lineNum">    1059 </span>            :           /*Read the metrics for the next frame.*/
+<span class="lineNum">    1060 </span><span class="lineNoCov">          0 :           dup_count=oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">    1061 </span><span class="lineNoCov">          0 :           log_scale=oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">    1062 </span><span class="lineNoCov">          0 :           activity=oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">    1063 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.cur_metrics.log_scale=log_scale;</span>
+<span class="lineNum">    1064 </span><span class="lineNoCov">          0 :           qti=(dup_count&amp;0x80000000)&gt;&gt;31;</span>
+<span class="lineNum">    1065 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.cur_metrics.dup_count=dup_count&amp;0x7FFFFFFF;</span>
+<span class="lineNum">    1066 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.cur_metrics.frame_type=qti;</span>
+<span class="lineNum">    1067 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.twopass_force_kf=qti==OC_INTRA_FRAME;</span>
+<span class="lineNum">    1068 </span><span class="lineNoCov">          0 :           _enc-&gt;activity_avg=_enc-&gt;rc.cur_metrics.activity_avg=activity;</span>
+<span class="lineNum">    1069 </span>            :           /*&quot;Helpfully&quot; set the dup count back to what it was in pass 1.*/
+<span class="lineNum">    1070 </span><span class="lineNoCov">          0 :           arg=_enc-&gt;rc.cur_metrics.dup_count;</span>
+<span class="lineNum">    1071 </span><span class="lineNoCov">          0 :           th_encode_ctl(_enc,TH_ENCCTL_SET_DUP_COUNT,&amp;arg,sizeof(arg));</span>
+<span class="lineNum">    1072 </span>            :           /*Clear the buffer for the next frame.*/
+<span class="lineNum">    1073 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.twopass_buffer_fill=0;</span>
+<span class="lineNum">    1074 </span>            :         }
+<span class="lineNum">    1075 </span>            :       }
+<span class="lineNum">    1076 </span>            :       else{
+<span class="lineNum">    1077 </span>            :         int frames_needed;
+<span class="lineNum">    1078 </span>            :         /*We're using a finite buffer:*/
+<span class="lineNum">    1079 </span><span class="lineNoCov">          0 :         frames_needed=OC_MINI(_enc-&gt;rc.buf_delay-OC_MINI(_enc-&gt;rc.buf_delay,</span>
+<span class="lineNum">    1080 </span>            :          _enc-&gt;rc.scale_window_end-_enc-&gt;rc.scale_window0),
+<span class="lineNum">    1081 </span>            :          _enc-&gt;rc.frames_left[0]+_enc-&gt;rc.frames_left[1]
+<span class="lineNum">    1082 </span>            :          -_enc-&gt;rc.nframes[0]-_enc-&gt;rc.nframes[1]);
+<span class="lineNum">    1083 </span><span class="lineNoCov">          0 :         while(frames_needed&gt;0){</span>
+<span class="lineNum">    1084 </span><span class="lineNoCov">          0 :           if(!_buf){</span>
+<span class="lineNum">    1085 </span><span class="lineNoCov">          0 :             return OC_RC_2PASS_PACKET_SZ*frames_needed</span>
+<span class="lineNum">    1086 </span><span class="lineNoCov">          0 :            -_enc-&gt;rc.twopass_buffer_fill;</span>
+<span class="lineNum">    1087 </span>            :           }
+<span class="lineNum">    1088 </span><span class="lineNoCov">          0 :           consumed=oc_rc_buffer_fill(&amp;_enc-&gt;rc,</span>
+<span class="lineNum">    1089 </span>            :            _buf,_bytes,consumed,OC_RC_2PASS_PACKET_SZ);
+<span class="lineNum">    1090 </span><span class="lineNoCov">          0 :           if(_enc-&gt;rc.twopass_buffer_fill&gt;=OC_RC_2PASS_PACKET_SZ){</span>
+<span class="lineNum">    1091 </span>            :             oc_frame_metrics *m;
+<span class="lineNum">    1092 </span>            :             int               fmi;
+<span class="lineNum">    1093 </span>            :             ogg_uint32_t      dup_count;
+<span class="lineNum">    1094 </span>            :             ogg_int32_t       log_scale;
+<span class="lineNum">    1095 </span>            :             int               qti;
+<span class="lineNum">    1096 </span>            :             unsigned          activity;
+<span class="lineNum">    1097 </span>            :             /*Read the metrics for the next frame.*/
+<span class="lineNum">    1098 </span><span class="lineNoCov">          0 :             dup_count=oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">    1099 </span><span class="lineNoCov">          0 :             log_scale=oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">    1100 </span><span class="lineNoCov">          0 :             activity=oc_rc_unbuffer_val(&amp;_enc-&gt;rc,4);</span>
+<span class="lineNum">    1101 </span>            :             /*Add the to the circular buffer.*/
+<span class="lineNum">    1102 </span><span class="lineNoCov">          0 :             fmi=_enc-&gt;rc.frame_metrics_head+_enc-&gt;rc.nframe_metrics++;</span>
+<span class="lineNum">    1103 </span><span class="lineNoCov">          0 :             if(fmi&gt;=_enc-&gt;rc.cframe_metrics)fmi-=_enc-&gt;rc.cframe_metrics;</span>
+<span class="lineNum">    1104 </span><span class="lineNoCov">          0 :             m=_enc-&gt;rc.frame_metrics+fmi;</span>
+<span class="lineNum">    1105 </span><span class="lineNoCov">          0 :             m-&gt;log_scale=log_scale;</span>
+<span class="lineNum">    1106 </span><span class="lineNoCov">          0 :             qti=(dup_count&amp;0x80000000)&gt;&gt;31;</span>
+<span class="lineNum">    1107 </span><span class="lineNoCov">          0 :             m-&gt;dup_count=dup_count&amp;0x7FFFFFFF;</span>
+<span class="lineNum">    1108 </span><span class="lineNoCov">          0 :             m-&gt;frame_type=qti;</span>
+<span class="lineNum">    1109 </span><span class="lineNoCov">          0 :             m-&gt;activity_avg=activity;</span>
+<span class="lineNum">    1110 </span>            :             /*And accumulate the statistics over the window.*/
+<span class="lineNum">    1111 </span><span class="lineNoCov">          0 :             _enc-&gt;rc.nframes[qti]++;</span>
+<span class="lineNum">    1112 </span><span class="lineNoCov">          0 :             _enc-&gt;rc.nframes[2]+=m-&gt;dup_count;</span>
+<span class="lineNum">    1113 </span><span class="lineNoCov">          0 :             _enc-&gt;rc.scale_sum[qti]+=oc_bexp_q24(m-&gt;log_scale);</span>
+<span class="lineNum">    1114 </span><span class="lineNoCov">          0 :             _enc-&gt;rc.scale_window_end+=m-&gt;dup_count+1;</span>
+<span class="lineNum">    1115 </span>            :             /*Compute an upper bound on the number of remaining packets needed
+<span class="lineNum">    1116 </span>            :                for the current window.*/
+<span class="lineNum">    1117 </span><span class="lineNoCov">          0 :             frames_needed=OC_MINI(_enc-&gt;rc.buf_delay-OC_MINI(_enc-&gt;rc.buf_delay,</span>
+<span class="lineNum">    1118 </span>            :              _enc-&gt;rc.scale_window_end-_enc-&gt;rc.scale_window0),
+<span class="lineNum">    1119 </span>            :              _enc-&gt;rc.frames_left[0]+_enc-&gt;rc.frames_left[1]
+<span class="lineNum">    1120 </span>            :              -_enc-&gt;rc.nframes[0]-_enc-&gt;rc.nframes[1]);
+<span class="lineNum">    1121 </span>            :             /*Clear the buffer for the next frame.*/
+<span class="lineNum">    1122 </span><span class="lineNoCov">          0 :             _enc-&gt;rc.twopass_buffer_fill=0;</span>
+<span class="lineNum">    1123 </span><span class="lineNoCov">          0 :             _enc-&gt;rc.twopass_buffer_bytes=0;</span>
+<span class="lineNum">    1124 </span>            :           }
+<span class="lineNum">    1125 </span>            :           /*Go back for more data.*/
+<span class="lineNum">    1126 </span>            :           else break;
+<span class="lineNum">    1127 </span>            :         }
+<span class="lineNum">    1128 </span>            :         /*If we've got all the frames we need, fill in the current metrics.
+<span class="lineNum">    1129 </span>            :           We're ready to go.*/
+<span class="lineNum">    1130 </span><span class="lineNoCov">          0 :         if(frames_needed&lt;=0){</span>
+<span class="lineNum">    1131 </span>            :           int arg;
+<span class="lineNum">    1132 </span><span class="lineNoCov">          0 :           *&amp;_enc-&gt;rc.cur_metrics=</span>
+<span class="lineNum">    1133 </span><span class="lineNoCov">          0 :            *(_enc-&gt;rc.frame_metrics+_enc-&gt;rc.frame_metrics_head);</span>
+<span class="lineNum">    1134 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.twopass_force_kf=</span>
+<span class="lineNum">    1135 </span><span class="lineNoCov">          0 :            _enc-&gt;rc.cur_metrics.frame_type==OC_INTRA_FRAME;</span>
+<span class="lineNum">    1136 </span><span class="lineNoCov">          0 :           _enc-&gt;activity_avg=_enc-&gt;rc.cur_metrics.activity_avg;</span>
+<span class="lineNum">    1137 </span>            :           /*&quot;Helpfully&quot; set the dup count back to what it was in pass 1.*/
+<span class="lineNum">    1138 </span><span class="lineNoCov">          0 :           arg=_enc-&gt;rc.cur_metrics.dup_count;</span>
+<span class="lineNum">    1139 </span><span class="lineNoCov">          0 :           th_encode_ctl(_enc,TH_ENCCTL_SET_DUP_COUNT,&amp;arg,sizeof(arg));</span>
+<span class="lineNum">    1140 </span>            :           /*Mark us ready for the next frame.*/
+<span class="lineNum">    1141 </span><span class="lineNoCov">          0 :           _enc-&gt;rc.twopass_buffer_bytes=1;</span>
+<span class="lineNum">    1142 </span>            :         }
+<span class="lineNum">    1143 </span>            :       }
+<span class="lineNum">    1144 </span>            :     }
+<span class="lineNum">    1145 </span>            :   }
+<span class="lineNum">    1146 </span><span class="lineNoCov">          0 :   return (int)consumed;</span>
+<span class="lineNum">    1147 </span>            : }
+</pre>
+      </td>
+    </tr>
+  </table>
+  <br>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+    <tr><td class="versionInfo">Generated by: <a href="http://ltp.sourceforge.net/coverage/lcov.php" target="_parent">LCOV version 1.13</a></td></tr>
+  </table>
+  <br>
+
+</body>
+</html>

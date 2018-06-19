@@ -1,0 +1,4 @@
+diff id:000230,src:000000,op:flip1,pos:1520 -> id:000231,src:000000,op:flip1,pos:1521
+Src file: /home/benegegalaxy/afl/parse/theora/lib/decinfo.c
+  New 'line' coverage: 138
+  New 'line' coverage: 139

@@ -1,0 +1,9 @@
+diff id:000005,src:000000,op:flip1,pos:7 -> id:000006,src:000000,op:flip1,pos:11,+cov
+Src file: /home/benegegalaxy/afl/parse/theora/lib/state.c
+  New 'function' coverage: oc_set_chroma_mvs11()
+  New 'line' coverage: 82
+  New 'line' coverage: 83
+  New 'line' coverage: 84
+  New 'line' coverage: 85
+  New 'line' coverage: 86
+  New 'line' coverage: 87

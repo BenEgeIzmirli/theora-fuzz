@@ -1,0 +1,3 @@
+afl_cov_pid     : 10213
+afl_cov_version : 0.6
+command_line    : /usr/bin/afl-cov -d /home/benegegalaxy/afl/sync_dir/ --live --coverage-cmd /home/benegegalaxy/afl/parse/theora/examples/.libs/dump_video AFL_FILE --code-dir /home/benegegalaxy/afl/parse/theora/

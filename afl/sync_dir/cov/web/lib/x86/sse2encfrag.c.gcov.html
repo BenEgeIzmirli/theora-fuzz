@@ -1,0 +1,577 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>LCOV - trace.lcov_info_final - lib/x86/sse2encfrag.c</title>
+  <link rel="stylesheet" type="text/css" href="../../gcov.css">
+</head>
+
+<body>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="title">LCOV - code coverage report</td></tr>
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+
+    <tr>
+      <td width="100%">
+        <table cellpadding=1 border=0 width="100%">
+          <tr>
+            <td width="10%" class="headerItem">Current view:</td>
+            <td width="35%" class="headerValue"><a href="../../index.html">top level</a> - <a href="index.html">lib/x86</a> - sse2encfrag.c<span style="font-size: 80%;"> (source / <a href="sse2encfrag.c.func-sort-c.html">functions</a>)</span></td>
+            <td width="5%"></td>
+            <td width="15%"></td>
+            <td width="10%" class="headerCovTableHead">Hit</td>
+            <td width="10%" class="headerCovTableHead">Total</td>
+            <td width="15%" class="headerCovTableHead">Coverage</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Test:</td>
+            <td class="headerValue">trace.lcov_info_final</td>
+            <td></td>
+            <td class="headerItem">Lines:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">37</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Date:</td>
+            <td class="headerValue">2018-06-19 06:09:25</td>
+            <td></td>
+            <td class="headerItem">Functions:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">6</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr><td><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+  </table>
+
+  <table cellpadding=0 cellspacing=0 border=0>
+    <tr>
+      <td><br></td>
+    </tr>
+    <tr>
+      <td>
+<pre class="sourceHeading">          Line data    Source code</pre>
+<pre class="source">
+<a name="1"><span class="lineNum">       1 </span>            : /********************************************************************</a>
+<span class="lineNum">       2 </span>            :  *                                                                  *
+<span class="lineNum">       3 </span>            :  * THIS FILE IS PART OF THE OggTheora SOFTWARE CODEC SOURCE CODE.   *
+<span class="lineNum">       4 </span>            :  * USE, DISTRIBUTION AND REPRODUCTION OF THIS LIBRARY SOURCE IS     *
+<span class="lineNum">       5 </span>            :  * GOVERNED BY A BSD-STYLE SOURCE LICENSE INCLUDED WITH THIS SOURCE *
+<span class="lineNum">       6 </span>            :  * IN 'COPYING'. PLEASE READ THESE TERMS BEFORE DISTRIBUTING.       *
+<span class="lineNum">       7 </span>            :  *                                                                  *
+<span class="lineNum">       8 </span>            :  * THE Theora SOURCE CODE IS COPYRIGHT (C) 2002-2009                *
+<span class="lineNum">       9 </span>            :  * by the Xiph.Org Foundation http://www.xiph.org/                  *
+<span class="lineNum">      10 </span>            :  *                                                                  *
+<span class="lineNum">      11 </span>            :  ********************************************************************
+<span class="lineNum">      12 </span>            : 
+<span class="lineNum">      13 </span>            :   function:
+<span class="lineNum">      14 </span>            :   last mod: $Id: dsp_mmx.c 14579 2008-03-12 06:42:40Z xiphmont $
+<span class="lineNum">      15 </span>            : 
+<span class="lineNum">      16 </span>            :  ********************************************************************/
+<span class="lineNum">      17 </span>            : #include &lt;stddef.h&gt;
+<span class="lineNum">      18 </span>            : #include &quot;x86enc.h&quot;
+<span class="lineNum">      19 </span>            : #include &quot;sse2trans.h&quot;
+<span class="lineNum">      20 </span>            : 
+<span class="lineNum">      21 </span>            : #if defined(OC_X86_ASM)
+<span class="lineNum">      22 </span>            : 
+<span class="lineNum">      23 </span>            : /*Load a 4x8 array of pixels values from %[src] and %[ref] and compute their
+<span class="lineNum">      24 </span>            :    16-bit differences.
+<span class="lineNum">      25 </span>            :   On output, these are stored in _m0, xmm1, xmm2, and xmm3.
+<span class="lineNum">      26 </span>            :   xmm4 and xmm5 are clobbered.*/
+<span class="lineNum">      27 </span>            : #define OC_LOAD_SUB_4x8(_m0) \
+<span class="lineNum">      28 </span>            :  &quot;#OC_LOAD_SUB_4x8\n\t&quot; \
+<span class="lineNum">      29 </span>            :  /*Load the first three rows.*/ \
+<span class="lineNum">      30 </span>            :  &quot;movq (%[src]),&quot;_m0&quot;\n\t&quot; \
+<span class="lineNum">      31 </span>            :  &quot;movq (%[ref]),%%xmm4\n\t&quot; \
+<span class="lineNum">      32 </span>            :  &quot;movq (%[src],%[ystride]),%%xmm1\n\t&quot; \
+<span class="lineNum">      33 </span>            :  &quot;movq (%[ref],%[ystride]),%%xmm3\n\t&quot; \
+<span class="lineNum">      34 </span>            :  &quot;movq (%[src],%[ystride],2),%%xmm2\n\t&quot; \
+<span class="lineNum">      35 </span>            :  &quot;movq (%[ref],%[ystride],2),%%xmm5\n\t&quot; \
+<span class="lineNum">      36 </span>            :  /*Unpack and subtract.*/ \
+<span class="lineNum">      37 </span>            :  &quot;punpcklbw %%xmm4,&quot;_m0&quot;\n\t&quot; \
+<span class="lineNum">      38 </span>            :  &quot;punpcklbw %%xmm4,%%xmm4\n\t&quot; \
+<span class="lineNum">      39 </span>            :  &quot;punpcklbw %%xmm3,%%xmm1\n\t&quot; \
+<span class="lineNum">      40 </span>            :  &quot;punpcklbw %%xmm3,%%xmm3\n\t&quot; \
+<span class="lineNum">      41 </span>            :  &quot;psubw %%xmm4,&quot;_m0&quot;\n\t&quot; \
+<span class="lineNum">      42 </span>            :  &quot;psubw %%xmm3,%%xmm1\n\t&quot; \
+<span class="lineNum">      43 </span>            :  /*Load the last row.*/ \
+<span class="lineNum">      44 </span>            :  &quot;movq (%[src],%[ystride3]),%%xmm3\n\t&quot; \
+<span class="lineNum">      45 </span>            :  &quot;movq (%[ref],%[ystride3]),%%xmm4\n\t&quot; \
+<span class="lineNum">      46 </span>            :  /*Unpack, subtract, and advance the pointers.*/ \
+<span class="lineNum">      47 </span>            :  &quot;punpcklbw %%xmm5,%%xmm2\n\t&quot; \
+<span class="lineNum">      48 </span>            :  &quot;punpcklbw %%xmm5,%%xmm5\n\t&quot; \
+<span class="lineNum">      49 </span>            :  &quot;lea (%[src],%[ystride],4),%[src]\n\t&quot; \
+<span class="lineNum">      50 </span>            :  &quot;psubw %%xmm5,%%xmm2\n\t&quot; \
+<span class="lineNum">      51 </span>            :  &quot;punpcklbw %%xmm4,%%xmm3\n\t&quot; \
+<span class="lineNum">      52 </span>            :  &quot;punpcklbw %%xmm4,%%xmm4\n\t&quot; \
+<span class="lineNum">      53 </span>            :  &quot;lea (%[ref],%[ystride],4),%[ref]\n\t&quot; \
+<span class="lineNum">      54 </span>            :  &quot;psubw %%xmm4,%%xmm3\n\t&quot; \
+<span class="lineNum">      55 </span>            : 
+<span class="lineNum">      56 </span>            : /*Square and accumulate four rows of differences in _m0, xmm1, xmm2, and xmm3.
+<span class="lineNum">      57 </span>            :   On output, xmm0 contains the sum of two of the rows, and the other two are
+<span class="lineNum">      58 </span>            :    added to xmm7.*/
+<span class="lineNum">      59 </span>            : #define OC_SSD_4x8(_m0) \
+<span class="lineNum">      60 </span>            :  &quot;pmaddwd &quot;_m0&quot;,&quot;_m0&quot;\n\t&quot; \
+<span class="lineNum">      61 </span>            :  &quot;pmaddwd %%xmm1,%%xmm1\n\t&quot; \
+<span class="lineNum">      62 </span>            :  &quot;pmaddwd %%xmm2,%%xmm2\n\t&quot; \
+<span class="lineNum">      63 </span>            :  &quot;pmaddwd %%xmm3,%%xmm3\n\t&quot; \
+<span class="lineNum">      64 </span>            :  &quot;paddd %%xmm1,&quot;_m0&quot;\n\t&quot; \
+<span class="lineNum">      65 </span>            :  &quot;paddd %%xmm3,%%xmm2\n\t&quot; \
+<a name="66"><span class="lineNum">      66 </span>            :  &quot;paddd %%xmm2,%%xmm7\n\t&quot; \</a>
+<span class="lineNum">      67 </span>            : 
+<span class="lineNum">      68 </span><span class="lineNoCov">          0 : unsigned oc_enc_frag_ssd_sse2(const unsigned char *_src,</span>
+<span class="lineNum">      69 </span>            :  const unsigned char *_ref,int _ystride){
+<span class="lineNum">      70 </span>            :   unsigned ret;
+<span class="lineNum">      71 </span><span class="lineNoCov">          0 :   __asm__ __volatile__(</span>
+<span class="lineNum">      72 </span>            :     OC_LOAD_SUB_4x8(&quot;%%xmm7&quot;)
+<span class="lineNum">      73 </span>            :     OC_SSD_4x8(&quot;%%xmm7&quot;)
+<span class="lineNum">      74 </span>            :     OC_LOAD_SUB_4x8(&quot;%%xmm0&quot;)
+<span class="lineNum">      75 </span>            :     OC_SSD_4x8(&quot;%%xmm0&quot;)
+<span class="lineNum">      76 </span>            :     &quot;paddd %%xmm0,%%xmm7\n\t&quot;
+<span class="lineNum">      77 </span>            :     &quot;movdqa %%xmm7,%%xmm6\n\t&quot;
+<span class="lineNum">      78 </span>            :     &quot;punpckhqdq %%xmm7,%%xmm7\n\t&quot;
+<span class="lineNum">      79 </span>            :     &quot;paddd %%xmm6,%%xmm7\n\t&quot;
+<span class="lineNum">      80 </span>            :     &quot;pshufd $1,%%xmm7,%%xmm6\n\t&quot;
+<span class="lineNum">      81 </span>            :     &quot;paddd %%xmm6,%%xmm7\n\t&quot;
+<span class="lineNum">      82 </span>            :     &quot;movd %%xmm7,%[ret]\n\t&quot;
+<span class="lineNum">      83 </span>            :     :[ret]&quot;=a&quot;(ret)
+<span class="lineNum">      84 </span><span class="lineNoCov">          0 :     :[src]&quot;r&quot;(_src),[ref]&quot;r&quot;(_ref),[ystride]&quot;r&quot;((ptrdiff_t)_ystride),</span>
+<span class="lineNum">      85 </span><span class="lineNoCov">          0 :      [ystride3]&quot;r&quot;((ptrdiff_t)_ystride*3)</span>
+<span class="lineNum">      86 </span>            :   );
+<span class="lineNum">      87 </span><span class="lineNoCov">          0 :   return ret;</span>
+<span class="lineNum">      88 </span>            : }
+<span class="lineNum">      89 </span>            : 
+<span class="lineNum">      90 </span>            : static const unsigned char __attribute__((aligned(16))) OC_MASK_CONSTS[8]={
+<span class="lineNum">      91 </span>            :   0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80
+<span class="lineNum">      92 </span>            : };
+<span class="lineNum">      93 </span>            : 
+<span class="lineNum">      94 </span>            : /*Load a 2x8 array of pixels values from %[src] and %[ref] and compute their
+<span class="lineNum">      95 </span>            :    horizontal sums as well as their 16-bit differences subject to a mask.
+<span class="lineNum">      96 </span>            :   %%xmm5 must contain OC_MASK_CONSTS[0...7] and %%xmm6 must contain 0.*/
+<span class="lineNum">      97 </span>            : #define OC_LOAD_SUB_MASK_2x8 \
+<span class="lineNum">      98 </span>            :  &quot;#OC_LOAD_SUB_MASK_2x8\n\t&quot; \
+<span class="lineNum">      99 </span>            :  /*Start the loads and expand the next 8 bits of the mask.*/ \
+<span class="lineNum">     100 </span>            :  &quot;shl $8,%[m]\n\t&quot; \
+<span class="lineNum">     101 </span>            :  &quot;movq (%[src]),%%xmm0\n\t&quot; \
+<span class="lineNum">     102 </span>            :  &quot;mov %h[m],%b[m]\n\t&quot; \
+<span class="lineNum">     103 </span>            :  &quot;movq (%[ref]),%%xmm2\n\t&quot; \
+<span class="lineNum">     104 </span>            :  &quot;movd %[m],%%xmm4\n\t&quot; \
+<span class="lineNum">     105 </span>            :  &quot;shr $8,%[m]\n\t&quot; \
+<span class="lineNum">     106 </span>            :  &quot;pshuflw $0x00,%%xmm4,%%xmm4\n\t&quot; \
+<span class="lineNum">     107 </span>            :  &quot;mov %h[m],%b[m]\n\t&quot; \
+<span class="lineNum">     108 </span>            :  &quot;pand %%xmm6,%%xmm4\n\t&quot; \
+<span class="lineNum">     109 </span>            :  &quot;pcmpeqb %%xmm6,%%xmm4\n\t&quot; \
+<span class="lineNum">     110 </span>            :  /*Perform the masking.*/ \
+<span class="lineNum">     111 </span>            :  &quot;pand %%xmm4,%%xmm0\n\t&quot; \
+<span class="lineNum">     112 </span>            :  &quot;pand %%xmm4,%%xmm2\n\t&quot; \
+<span class="lineNum">     113 </span>            :  /*Finish the loads while unpacking the first set of rows, and expand the next
+<span class="lineNum">     114 </span>            :     8 bits of the mask.*/ \
+<span class="lineNum">     115 </span>            :  &quot;movd %[m],%%xmm4\n\t&quot; \
+<span class="lineNum">     116 </span>            :  &quot;movq (%[src],%[ystride]),%%xmm1\n\t&quot; \
+<span class="lineNum">     117 </span>            :  &quot;pshuflw $0x00,%%xmm4,%%xmm4\n\t&quot; \
+<span class="lineNum">     118 </span>            :  &quot;movq (%[ref],%[ystride]),%%xmm3\n\t&quot; \
+<span class="lineNum">     119 </span>            :  &quot;pand %%xmm6,%%xmm4\n\t&quot; \
+<span class="lineNum">     120 </span>            :  &quot;punpcklbw %%xmm2,%%xmm0\n\t&quot; \
+<span class="lineNum">     121 </span>            :  &quot;pcmpeqb %%xmm6,%%xmm4\n\t&quot; \
+<span class="lineNum">     122 </span>            :  &quot;punpcklbw %%xmm2,%%xmm2\n\t&quot; \
+<span class="lineNum">     123 </span>            :  /*Mask and unpack the second set of rows.*/ \
+<span class="lineNum">     124 </span>            :  &quot;pand %%xmm4,%%xmm1\n\t&quot; \
+<span class="lineNum">     125 </span>            :  &quot;pand %%xmm4,%%xmm3\n\t&quot; \
+<span class="lineNum">     126 </span>            :  &quot;punpcklbw %%xmm3,%%xmm1\n\t&quot; \
+<span class="lineNum">     127 </span>            :  &quot;punpcklbw %%xmm3,%%xmm3\n\t&quot; \
+<span class="lineNum">     128 </span>            :  &quot;psubw %%xmm2,%%xmm0\n\t&quot; \
+<a name="129"><span class="lineNum">     129 </span>            :  &quot;psubw %%xmm3,%%xmm1\n\t&quot; \</a>
+<span class="lineNum">     130 </span>            : 
+<span class="lineNum">     131 </span><span class="lineNoCov">          0 : unsigned oc_enc_frag_border_ssd_sse2(const unsigned char *_src,</span>
+<span class="lineNum">     132 </span>            :  const unsigned char *_ref,int _ystride,ogg_int64_t _mask){
+<span class="lineNum">     133 </span>            :   ptrdiff_t ystride;
+<span class="lineNum">     134 </span>            :   unsigned  ret;
+<span class="lineNum">     135 </span>            :   int       i;
+<span class="lineNum">     136 </span><span class="lineNoCov">          0 :   ystride=_ystride;</span>
+<span class="lineNum">     137 </span><span class="lineNoCov">          0 :   __asm__ __volatile__(</span>
+<span class="lineNum">     138 </span>            :     &quot;pxor %%xmm7,%%xmm7\n\t&quot;
+<span class="lineNum">     139 </span>            :     &quot;movq %[c],%%xmm6\n\t&quot;
+<span class="lineNum">     140 </span>            :     :
+<span class="lineNum">     141 </span><span class="lineNoCov">          0 :     :[c]&quot;m&quot;(OC_CONST_ARRAY_OPERAND(unsigned char,OC_MASK_CONSTS,8))</span>
+<span class="lineNum">     142 </span>            :   );
+<span class="lineNum">     143 </span><span class="lineNoCov">          0 :   for(i=0;i&lt;4;i++){</span>
+<span class="lineNum">     144 </span>            :     unsigned m;
+<span class="lineNum">     145 </span><span class="lineNoCov">          0 :     m=_mask&amp;0xFFFF;</span>
+<span class="lineNum">     146 </span><span class="lineNoCov">          0 :     _mask&gt;&gt;=16;</span>
+<span class="lineNum">     147 </span><span class="lineNoCov">          0 :     if(m){</span>
+<span class="lineNum">     148 </span><span class="lineNoCov">          0 :       __asm__ __volatile__(</span>
+<span class="lineNum">     149 </span>            :         OC_LOAD_SUB_MASK_2x8
+<span class="lineNum">     150 </span>            :         &quot;pmaddwd %%xmm0,%%xmm0\n\t&quot;
+<span class="lineNum">     151 </span>            :         &quot;pmaddwd %%xmm1,%%xmm1\n\t&quot;
+<span class="lineNum">     152 </span>            :         &quot;paddd %%xmm0,%%xmm7\n\t&quot;
+<span class="lineNum">     153 </span>            :         &quot;paddd %%xmm1,%%xmm7\n\t&quot;
+<span class="lineNum">     154 </span>            :         :[src]&quot;+r&quot;(_src),[ref]&quot;+r&quot;(_ref),[ystride]&quot;+r&quot;(ystride),[m]&quot;+Q&quot;(m)
+<span class="lineNum">     155 </span>            :       );
+<span class="lineNum">     156 </span>            :     }
+<span class="lineNum">     157 </span><span class="lineNoCov">          0 :     _src+=2*ystride;</span>
+<span class="lineNum">     158 </span><span class="lineNoCov">          0 :     _ref+=2*ystride;</span>
+<span class="lineNum">     159 </span>            :   }
+<span class="lineNum">     160 </span><span class="lineNoCov">          0 :   __asm__ __volatile__(</span>
+<span class="lineNum">     161 </span>            :     &quot;movdqa %%xmm7,%%xmm6\n\t&quot;
+<span class="lineNum">     162 </span>            :     &quot;punpckhqdq %%xmm7,%%xmm7\n\t&quot;
+<span class="lineNum">     163 </span>            :     &quot;paddd %%xmm6,%%xmm7\n\t&quot;
+<span class="lineNum">     164 </span>            :     &quot;pshufd $1,%%xmm7,%%xmm6\n\t&quot;
+<span class="lineNum">     165 </span>            :     &quot;paddd %%xmm6,%%xmm7\n\t&quot;
+<span class="lineNum">     166 </span>            :     &quot;movd %%xmm7,%[ret]\n\t&quot;
+<span class="lineNum">     167 </span>            :     :[ret]&quot;=a&quot;(ret)
+<span class="lineNum">     168 </span>            :   );
+<span class="lineNum">     169 </span><span class="lineNoCov">          0 :   return ret;</span>
+<span class="lineNum">     170 </span>            : }
+<span class="lineNum">     171 </span>            : 
+<span class="lineNum">     172 </span>            : 
+<span class="lineNum">     173 </span>            : /*Load an 8x8 array of pixel values from %[src] and %[ref] and compute their
+<span class="lineNum">     174 </span>            :    16-bit difference in %%xmm0...%%xmm7.*/
+<span class="lineNum">     175 </span>            : #define OC_LOAD_SUB_8x8 \
+<span class="lineNum">     176 </span>            :  &quot;#OC_LOAD_SUB_8x8\n\t&quot; \
+<span class="lineNum">     177 </span>            :  &quot;movq (%[src]),%%xmm0\n\t&quot; \
+<span class="lineNum">     178 </span>            :  &quot;movq (%[ref]),%%xmm4\n\t&quot; \
+<span class="lineNum">     179 </span>            :  &quot;movq (%[src],%[src_ystride]),%%xmm1\n\t&quot; \
+<span class="lineNum">     180 </span>            :  &quot;lea (%[src],%[src_ystride],2),%[src]\n\t&quot; \
+<span class="lineNum">     181 </span>            :  &quot;movq (%[ref],%[ref_ystride]),%%xmm5\n\t&quot; \
+<span class="lineNum">     182 </span>            :  &quot;lea (%[ref],%[ref_ystride],2),%[ref]\n\t&quot; \
+<span class="lineNum">     183 </span>            :  &quot;movq (%[src]),%%xmm2\n\t&quot; \
+<span class="lineNum">     184 </span>            :  &quot;movq (%[ref]),%%xmm7\n\t&quot; \
+<span class="lineNum">     185 </span>            :  &quot;movq (%[src],%[src_ystride]),%%xmm3\n\t&quot; \
+<span class="lineNum">     186 </span>            :  &quot;movq (%[ref],%[ref_ystride]),%%xmm6\n\t&quot; \
+<span class="lineNum">     187 </span>            :  &quot;punpcklbw %%xmm4,%%xmm0\n\t&quot; \
+<span class="lineNum">     188 </span>            :  &quot;lea (%[src],%[src_ystride],2),%[src]\n\t&quot; \
+<span class="lineNum">     189 </span>            :  &quot;punpcklbw %%xmm4,%%xmm4\n\t&quot; \
+<span class="lineNum">     190 </span>            :  &quot;lea (%[ref],%[ref_ystride],2),%[ref]\n\t&quot; \
+<span class="lineNum">     191 </span>            :  &quot;psubw %%xmm4,%%xmm0\n\t&quot; \
+<span class="lineNum">     192 </span>            :  &quot;movq (%[src]),%%xmm4\n\t&quot; \
+<span class="lineNum">     193 </span>            :  &quot;movdqa %%xmm0,&quot;OC_MEM_OFFS(0x00,buf)&quot;\n\t&quot; \
+<span class="lineNum">     194 </span>            :  &quot;movq (%[ref]),%%xmm0\n\t&quot; \
+<span class="lineNum">     195 </span>            :  &quot;punpcklbw %%xmm5,%%xmm1\n\t&quot; \
+<span class="lineNum">     196 </span>            :  &quot;punpcklbw %%xmm5,%%xmm5\n\t&quot; \
+<span class="lineNum">     197 </span>            :  &quot;psubw %%xmm5,%%xmm1\n\t&quot; \
+<span class="lineNum">     198 </span>            :  &quot;movq (%[src],%[src_ystride]),%%xmm5\n\t&quot; \
+<span class="lineNum">     199 </span>            :  &quot;punpcklbw %%xmm7,%%xmm2\n\t&quot; \
+<span class="lineNum">     200 </span>            :  &quot;punpcklbw %%xmm7,%%xmm7\n\t&quot; \
+<span class="lineNum">     201 </span>            :  &quot;psubw %%xmm7,%%xmm2\n\t&quot; \
+<span class="lineNum">     202 </span>            :  &quot;movq (%[ref],%[ref_ystride]),%%xmm7\n\t&quot; \
+<span class="lineNum">     203 </span>            :  &quot;punpcklbw %%xmm6,%%xmm3\n\t&quot; \
+<span class="lineNum">     204 </span>            :  &quot;lea (%[src],%[src_ystride],2),%[src]\n\t&quot; \
+<span class="lineNum">     205 </span>            :  &quot;punpcklbw %%xmm6,%%xmm6\n\t&quot; \
+<span class="lineNum">     206 </span>            :  &quot;psubw %%xmm6,%%xmm3\n\t&quot; \
+<span class="lineNum">     207 </span>            :  &quot;movq (%[src]),%%xmm6\n\t&quot; \
+<span class="lineNum">     208 </span>            :  &quot;punpcklbw %%xmm0,%%xmm4\n\t&quot; \
+<span class="lineNum">     209 </span>            :  &quot;lea (%[ref],%[ref_ystride],2),%[ref]\n\t&quot; \
+<span class="lineNum">     210 </span>            :  &quot;punpcklbw %%xmm0,%%xmm0\n\t&quot; \
+<span class="lineNum">     211 </span>            :  &quot;lea (%[src],%[src_ystride],2),%[src]\n\t&quot; \
+<span class="lineNum">     212 </span>            :  &quot;psubw %%xmm0,%%xmm4\n\t&quot; \
+<span class="lineNum">     213 </span>            :  &quot;movq (%[ref]),%%xmm0\n\t&quot; \
+<span class="lineNum">     214 </span>            :  &quot;punpcklbw %%xmm7,%%xmm5\n\t&quot; \
+<span class="lineNum">     215 </span>            :  &quot;neg %[src_ystride]\n\t&quot; \
+<span class="lineNum">     216 </span>            :  &quot;punpcklbw %%xmm7,%%xmm7\n\t&quot; \
+<span class="lineNum">     217 </span>            :  &quot;psubw %%xmm7,%%xmm5\n\t&quot; \
+<span class="lineNum">     218 </span>            :  &quot;movq (%[src],%[src_ystride]),%%xmm7\n\t&quot; \
+<span class="lineNum">     219 </span>            :  &quot;punpcklbw %%xmm0,%%xmm6\n\t&quot; \
+<span class="lineNum">     220 </span>            :  &quot;lea (%[ref],%[ref_ystride],2),%[ref]\n\t&quot; \
+<span class="lineNum">     221 </span>            :  &quot;punpcklbw %%xmm0,%%xmm0\n\t&quot; \
+<span class="lineNum">     222 </span>            :  &quot;neg %[ref_ystride]\n\t&quot; \
+<span class="lineNum">     223 </span>            :  &quot;psubw %%xmm0,%%xmm6\n\t&quot; \
+<span class="lineNum">     224 </span>            :  &quot;movq (%[ref],%[ref_ystride]),%%xmm0\n\t&quot; \
+<span class="lineNum">     225 </span>            :  &quot;punpcklbw %%xmm0,%%xmm7\n\t&quot; \
+<span class="lineNum">     226 </span>            :  &quot;punpcklbw %%xmm0,%%xmm0\n\t&quot; \
+<span class="lineNum">     227 </span>            :  &quot;psubw %%xmm0,%%xmm7\n\t&quot; \
+<span class="lineNum">     228 </span>            :  &quot;movdqa &quot;OC_MEM_OFFS(0x00,buf)&quot;,%%xmm0\n\t&quot; \
+<span class="lineNum">     229 </span>            : 
+<span class="lineNum">     230 </span>            : /*Load an 8x8 array of pixel values from %[src] into %%xmm0...%%xmm7.*/
+<span class="lineNum">     231 </span>            : #define OC_LOAD_8x8 \
+<span class="lineNum">     232 </span>            :  &quot;#OC_LOAD_8x8\n\t&quot; \
+<span class="lineNum">     233 </span>            :  &quot;movq (%[src]),%%xmm0\n\t&quot; \
+<span class="lineNum">     234 </span>            :  &quot;movq (%[src],%[ystride]),%%xmm1\n\t&quot; \
+<span class="lineNum">     235 </span>            :  &quot;movq (%[src],%[ystride],2),%%xmm2\n\t&quot; \
+<span class="lineNum">     236 </span>            :  &quot;pxor %%xmm7,%%xmm7\n\t&quot; \
+<span class="lineNum">     237 </span>            :  &quot;movq (%[src],%[ystride3]),%%xmm3\n\t&quot; \
+<span class="lineNum">     238 </span>            :  &quot;punpcklbw %%xmm7,%%xmm0\n\t&quot; \
+<span class="lineNum">     239 </span>            :  &quot;movq (%[src4]),%%xmm4\n\t&quot; \
+<span class="lineNum">     240 </span>            :  &quot;punpcklbw %%xmm7,%%xmm1\n\t&quot; \
+<span class="lineNum">     241 </span>            :  &quot;movq (%[src4],%[ystride]),%%xmm5\n\t&quot; \
+<span class="lineNum">     242 </span>            :  &quot;punpcklbw %%xmm7,%%xmm2\n\t&quot; \
+<span class="lineNum">     243 </span>            :  &quot;movq (%[src4],%[ystride],2),%%xmm6\n\t&quot; \
+<span class="lineNum">     244 </span>            :  &quot;punpcklbw %%xmm7,%%xmm3\n\t&quot; \
+<span class="lineNum">     245 </span>            :  &quot;movq (%[src4],%[ystride3]),%%xmm7\n\t&quot; \
+<span class="lineNum">     246 </span>            :  &quot;punpcklbw %%xmm4,%%xmm4\n\t&quot; \
+<span class="lineNum">     247 </span>            :  &quot;punpcklbw %%xmm5,%%xmm5\n\t&quot; \
+<span class="lineNum">     248 </span>            :  &quot;psrlw $8,%%xmm4\n\t&quot; \
+<span class="lineNum">     249 </span>            :  &quot;psrlw $8,%%xmm5\n\t&quot; \
+<span class="lineNum">     250 </span>            :  &quot;punpcklbw %%xmm6,%%xmm6\n\t&quot; \
+<span class="lineNum">     251 </span>            :  &quot;punpcklbw %%xmm7,%%xmm7\n\t&quot; \
+<span class="lineNum">     252 </span>            :  &quot;psrlw $8,%%xmm6\n\t&quot; \
+<span class="lineNum">     253 </span>            :  &quot;psrlw $8,%%xmm7\n\t&quot; \
+<span class="lineNum">     254 </span>            : 
+<span class="lineNum">     255 </span>            : /*Performs the first two stages of an 8-point 1-D Hadamard transform in place.
+<span class="lineNum">     256 </span>            :   Outputs 1, 3, 4, and 5 from the second stage are negated (which allows us to
+<span class="lineNum">     257 </span>            :    perform this stage in place with no temporary registers).*/
+<span class="lineNum">     258 </span>            : #define OC_HADAMARD_AB_8x8 \
+<span class="lineNum">     259 </span>            :  &quot;#OC_HADAMARD_AB_8x8\n\t&quot; \
+<span class="lineNum">     260 </span>            :  /*Stage A:*/ \
+<span class="lineNum">     261 </span>            :  &quot;paddw %%xmm5,%%xmm1\n\t&quot; \
+<span class="lineNum">     262 </span>            :  &quot;paddw %%xmm6,%%xmm2\n\t&quot; \
+<span class="lineNum">     263 </span>            :  &quot;paddw %%xmm5,%%xmm5\n\t&quot; \
+<span class="lineNum">     264 </span>            :  &quot;paddw %%xmm6,%%xmm6\n\t&quot; \
+<span class="lineNum">     265 </span>            :  &quot;psubw %%xmm1,%%xmm5\n\t&quot; \
+<span class="lineNum">     266 </span>            :  &quot;psubw %%xmm2,%%xmm6\n\t&quot; \
+<span class="lineNum">     267 </span>            :  &quot;paddw %%xmm7,%%xmm3\n\t&quot; \
+<span class="lineNum">     268 </span>            :  &quot;paddw %%xmm4,%%xmm0\n\t&quot; \
+<span class="lineNum">     269 </span>            :  &quot;paddw %%xmm7,%%xmm7\n\t&quot; \
+<span class="lineNum">     270 </span>            :  &quot;paddw %%xmm4,%%xmm4\n\t&quot; \
+<span class="lineNum">     271 </span>            :  &quot;psubw %%xmm3,%%xmm7\n\t&quot; \
+<span class="lineNum">     272 </span>            :  &quot;psubw %%xmm0,%%xmm4\n\t&quot; \
+<span class="lineNum">     273 </span>            :  /*Stage B:*/ \
+<span class="lineNum">     274 </span>            :  &quot;paddw %%xmm2,%%xmm0\n\t&quot; \
+<span class="lineNum">     275 </span>            :  &quot;paddw %%xmm3,%%xmm1\n\t&quot; \
+<span class="lineNum">     276 </span>            :  &quot;paddw %%xmm6,%%xmm4\n\t&quot; \
+<span class="lineNum">     277 </span>            :  &quot;paddw %%xmm7,%%xmm5\n\t&quot; \
+<span class="lineNum">     278 </span>            :  &quot;paddw %%xmm2,%%xmm2\n\t&quot; \
+<span class="lineNum">     279 </span>            :  &quot;paddw %%xmm3,%%xmm3\n\t&quot; \
+<span class="lineNum">     280 </span>            :  &quot;paddw %%xmm6,%%xmm6\n\t&quot; \
+<span class="lineNum">     281 </span>            :  &quot;paddw %%xmm7,%%xmm7\n\t&quot; \
+<span class="lineNum">     282 </span>            :  &quot;psubw %%xmm0,%%xmm2\n\t&quot; \
+<span class="lineNum">     283 </span>            :  &quot;psubw %%xmm1,%%xmm3\n\t&quot; \
+<span class="lineNum">     284 </span>            :  &quot;psubw %%xmm4,%%xmm6\n\t&quot; \
+<span class="lineNum">     285 </span>            :  &quot;psubw %%xmm5,%%xmm7\n\t&quot; \
+<span class="lineNum">     286 </span>            : 
+<span class="lineNum">     287 </span>            : /*Performs the last stage of an 8-point 1-D Hadamard transform in place.
+<span class="lineNum">     288 </span>            :   Outputs 1, 3, 5, and 7 are negated (which allows us to perform this stage in
+<span class="lineNum">     289 </span>            :    place with no temporary registers).*/
+<span class="lineNum">     290 </span>            : #define OC_HADAMARD_C_8x8 \
+<span class="lineNum">     291 </span>            :  &quot;#OC_HADAMARD_C_8x8\n\t&quot; \
+<span class="lineNum">     292 </span>            :  /*Stage C:*/ \
+<span class="lineNum">     293 </span>            :  &quot;paddw %%xmm1,%%xmm0\n\t&quot; \
+<span class="lineNum">     294 </span>            :  &quot;paddw %%xmm3,%%xmm2\n\t&quot; \
+<span class="lineNum">     295 </span>            :  &quot;paddw %%xmm5,%%xmm4\n\t&quot; \
+<span class="lineNum">     296 </span>            :  &quot;paddw %%xmm7,%%xmm6\n\t&quot; \
+<span class="lineNum">     297 </span>            :  &quot;paddw %%xmm1,%%xmm1\n\t&quot; \
+<span class="lineNum">     298 </span>            :  &quot;paddw %%xmm3,%%xmm3\n\t&quot; \
+<span class="lineNum">     299 </span>            :  &quot;paddw %%xmm5,%%xmm5\n\t&quot; \
+<span class="lineNum">     300 </span>            :  &quot;paddw %%xmm7,%%xmm7\n\t&quot; \
+<span class="lineNum">     301 </span>            :  &quot;psubw %%xmm0,%%xmm1\n\t&quot; \
+<span class="lineNum">     302 </span>            :  &quot;psubw %%xmm2,%%xmm3\n\t&quot; \
+<span class="lineNum">     303 </span>            :  &quot;psubw %%xmm4,%%xmm5\n\t&quot; \
+<span class="lineNum">     304 </span>            :  &quot;psubw %%xmm6,%%xmm7\n\t&quot; \
+<span class="lineNum">     305 </span>            : 
+<span class="lineNum">     306 </span>            : /*Performs an 8-point 1-D Hadamard transform in place.
+<span class="lineNum">     307 </span>            :   Outputs 1, 2, 4, and 7 are negated (which allows us to perform the transform
+<span class="lineNum">     308 </span>            :    in place with no temporary registers).*/
+<span class="lineNum">     309 </span>            : #define OC_HADAMARD_8x8 \
+<span class="lineNum">     310 </span>            :  OC_HADAMARD_AB_8x8 \
+<span class="lineNum">     311 </span>            :  OC_HADAMARD_C_8x8 \
+<span class="lineNum">     312 </span>            : 
+<span class="lineNum">     313 </span>            : /*Performs the first part of the final stage of the Hadamard transform and
+<span class="lineNum">     314 </span>            :    summing of absolute values.
+<span class="lineNum">     315 </span>            :   At the end of this part, %%xmm1 will contain the DC coefficient of the
+<span class="lineNum">     316 </span>            :    transform.*/
+<span class="lineNum">     317 </span>            : #define OC_HADAMARD_C_ABS_ACCUM_A_8x8 \
+<span class="lineNum">     318 </span>            :  /*We use the fact that \
+<span class="lineNum">     319 </span>            :      (abs(a+b)+abs(a-b))/2=max(abs(a),abs(b)) \
+<span class="lineNum">     320 </span>            :     to merge the final butterfly with the abs and the first stage of \
+<span class="lineNum">     321 </span>            :     accumulation. \
+<span class="lineNum">     322 </span>            :    Thus we can avoid using pabsw, which is not available until SSSE3. \
+<span class="lineNum">     323 </span>            :    Emulating pabsw takes 3 instructions, so the straightforward SSE2 \
+<span class="lineNum">     324 </span>            :     implementation would be (3+3)*8+7=55 instructions (+4 for spilling \
+<span class="lineNum">     325 </span>            :     registers). \
+<span class="lineNum">     326 </span>            :    Even with pabsw, it would be (3+1)*8+7=39 instructions (with no spills). \
+<span class="lineNum">     327 </span>            :    This implementation is only 26 (+4 for spilling registers).*/ \
+<span class="lineNum">     328 </span>            :  &quot;#OC_HADAMARD_C_ABS_ACCUM_A_8x8\n\t&quot; \
+<span class="lineNum">     329 </span>            :  &quot;movdqa %%xmm7,&quot;OC_MEM_OFFS(0x10,buf)&quot;\n\t&quot; \
+<span class="lineNum">     330 </span>            :  &quot;movdqa %%xmm6,&quot;OC_MEM_OFFS(0x00,buf)&quot;\n\t&quot; \
+<span class="lineNum">     331 </span>            :  /*xmm7={0x7FFF}x4 \
+<span class="lineNum">     332 </span>            :    xmm4=max(abs(xmm4),abs(xmm5))-0x7FFF*/ \
+<span class="lineNum">     333 </span>            :  &quot;pcmpeqb %%xmm7,%%xmm7\n\t&quot; \
+<span class="lineNum">     334 </span>            :  &quot;movdqa %%xmm4,%%xmm6\n\t&quot; \
+<span class="lineNum">     335 </span>            :  &quot;psrlw $1,%%xmm7\n\t&quot; \
+<span class="lineNum">     336 </span>            :  &quot;paddw %%xmm5,%%xmm6\n\t&quot; \
+<span class="lineNum">     337 </span>            :  &quot;pmaxsw %%xmm5,%%xmm4\n\t&quot; \
+<span class="lineNum">     338 </span>            :  &quot;paddsw %%xmm7,%%xmm6\n\t&quot; \
+<span class="lineNum">     339 </span>            :  &quot;psubw %%xmm6,%%xmm4\n\t&quot; \
+<span class="lineNum">     340 </span>            :  /*xmm2=max(abs(xmm2),abs(xmm3))-0x7FFF \
+<span class="lineNum">     341 </span>            :    xmm0=max(abs(xmm0),abs(xmm1))-0x7FFF*/ \
+<span class="lineNum">     342 </span>            :  &quot;movdqa %%xmm2,%%xmm6\n\t&quot; \
+<span class="lineNum">     343 </span>            :  &quot;movdqa %%xmm0,%%xmm5\n\t&quot; \
+<span class="lineNum">     344 </span>            :  &quot;pmaxsw %%xmm3,%%xmm2\n\t&quot; \
+<span class="lineNum">     345 </span>            :  &quot;pmaxsw %%xmm1,%%xmm0\n\t&quot; \
+<span class="lineNum">     346 </span>            :  &quot;paddw %%xmm3,%%xmm6\n\t&quot; \
+<span class="lineNum">     347 </span>            :  &quot;movdqa &quot;OC_MEM_OFFS(0x10,buf)&quot;,%%xmm3\n\t&quot; \
+<span class="lineNum">     348 </span>            :  &quot;paddw %%xmm5,%%xmm1\n\t&quot; \
+<span class="lineNum">     349 </span>            :  &quot;movdqa &quot;OC_MEM_OFFS(0x00,buf)&quot;,%%xmm5\n\t&quot; \
+<span class="lineNum">     350 </span>            : 
+<span class="lineNum">     351 </span>            : /*Performs the second part of the final stage of the Hadamard transform and
+<span class="lineNum">     352 </span>            :    summing of absolute values.*/
+<span class="lineNum">     353 </span>            : #define OC_HADAMARD_C_ABS_ACCUM_B_8x8 \
+<span class="lineNum">     354 </span>            :  &quot;#OC_HADAMARD_C_ABS_ACCUM_B_8x8\n\t&quot; \
+<span class="lineNum">     355 </span>            :  &quot;paddsw %%xmm7,%%xmm6\n\t&quot; \
+<span class="lineNum">     356 </span>            :  &quot;paddsw %%xmm7,%%xmm1\n\t&quot; \
+<span class="lineNum">     357 </span>            :  &quot;psubw %%xmm6,%%xmm2\n\t&quot; \
+<span class="lineNum">     358 </span>            :  &quot;psubw %%xmm1,%%xmm0\n\t&quot; \
+<span class="lineNum">     359 </span>            :  /*xmm7={1}x4 (needed for the horizontal add that follows) \
+<span class="lineNum">     360 </span>            :    xmm0+=xmm2+xmm4+max(abs(xmm3),abs(xmm5))-0x7FFF*/ \
+<span class="lineNum">     361 </span>            :  &quot;movdqa %%xmm3,%%xmm6\n\t&quot; \
+<span class="lineNum">     362 </span>            :  &quot;pmaxsw %%xmm5,%%xmm3\n\t&quot; \
+<span class="lineNum">     363 </span>            :  &quot;paddw %%xmm2,%%xmm0\n\t&quot; \
+<span class="lineNum">     364 </span>            :  &quot;paddw %%xmm5,%%xmm6\n\t&quot; \
+<span class="lineNum">     365 </span>            :  &quot;paddw %%xmm4,%%xmm0\n\t&quot; \
+<span class="lineNum">     366 </span>            :  &quot;paddsw %%xmm7,%%xmm6\n\t&quot; \
+<span class="lineNum">     367 </span>            :  &quot;paddw %%xmm3,%%xmm0\n\t&quot; \
+<span class="lineNum">     368 </span>            :  &quot;psrlw $14,%%xmm7\n\t&quot; \
+<span class="lineNum">     369 </span>            :  &quot;psubw %%xmm6,%%xmm0\n\t&quot; \
+<span class="lineNum">     370 </span>            : 
+<span class="lineNum">     371 </span>            : /*Performs the last stage of an 8-point 1-D Hadamard transform, takes the
+<span class="lineNum">     372 </span>            :    absolute value of each component, and accumulates everything into xmm0.*/
+<span class="lineNum">     373 </span>            : #define OC_HADAMARD_C_ABS_ACCUM_8x8 \
+<span class="lineNum">     374 </span>            :  OC_HADAMARD_C_ABS_ACCUM_A_8x8 \
+<span class="lineNum">     375 </span>            :  OC_HADAMARD_C_ABS_ACCUM_B_8x8 \
+<span class="lineNum">     376 </span>            : 
+<span class="lineNum">     377 </span>            : /*Performs an 8-point 1-D Hadamard transform, takes the absolute value of each
+<span class="lineNum">     378 </span>            :    component, and accumulates everything into xmm0.
+<span class="lineNum">     379 </span>            :   Note that xmm0 will have an extra 4 added to each column, and that after
+<span class="lineNum">     380 </span>            :    removing this value, the remainder will be half the conventional value.*/
+<span class="lineNum">     381 </span>            : #define OC_HADAMARD_ABS_ACCUM_8x8 \
+<span class="lineNum">     382 </span>            :  OC_HADAMARD_AB_8x8 \
+<a name="383"><span class="lineNum">     383 </span>            :  OC_HADAMARD_C_ABS_ACCUM_8x8</a>
+<span class="lineNum">     384 </span>            : 
+<span class="lineNum">     385 </span><span class="lineNoCov">          0 : static unsigned oc_int_frag_satd_sse2(int *_dc,</span>
+<span class="lineNum">     386 </span>            :  const unsigned char *_src,int _src_ystride,
+<span class="lineNum">     387 </span>            :  const unsigned char *_ref,int _ref_ystride){
+<span class="lineNum">     388 </span>            :   OC_ALIGN16(ogg_int16_t buf[16]);
+<span class="lineNum">     389 </span>            :   unsigned ret;
+<span class="lineNum">     390 </span>            :   unsigned ret2;
+<span class="lineNum">     391 </span>            :   int      dc;
+<span class="lineNum">     392 </span><span class="lineNoCov">          0 :   __asm__ __volatile__(</span>
+<span class="lineNum">     393 </span>            :     OC_LOAD_SUB_8x8
+<span class="lineNum">     394 </span>            :     OC_HADAMARD_8x8
+<span class="lineNum">     395 </span>            :     OC_TRANSPOSE_8x8
+<span class="lineNum">     396 </span>            :     /*We split out the stages here so we can save the DC coefficient in the
+<span class="lineNum">     397 </span>            :        middle.*/
+<span class="lineNum">     398 </span>            :     OC_HADAMARD_AB_8x8
+<span class="lineNum">     399 </span>            :     OC_HADAMARD_C_ABS_ACCUM_A_8x8
+<span class="lineNum">     400 </span>            :     &quot;movd %%xmm1,%[dc]\n\t&quot;
+<span class="lineNum">     401 </span>            :     OC_HADAMARD_C_ABS_ACCUM_B_8x8
+<span class="lineNum">     402 </span>            :     /*Up to this point, everything fit in 16 bits (8 input + 1 for the
+<span class="lineNum">     403 </span>            :        difference + 2*3 for the two 8-point 1-D Hadamards - 1 for the abs - 1
+<span class="lineNum">     404 </span>            :        for the factor of two we dropped + 3 for the vertical accumulation).
+<span class="lineNum">     405 </span>            :       Now we finally have to promote things to dwords.
+<span class="lineNum">     406 </span>            :       We break this part out of OC_HADAMARD_ABS_ACCUM_8x8 to hide the long
+<span class="lineNum">     407 </span>            :        latency of pmaddwd by starting to compute abs(dc) here.*/
+<span class="lineNum">     408 </span>            :     &quot;pmaddwd %%xmm7,%%xmm0\n\t&quot;
+<span class="lineNum">     409 </span>            :     &quot;movsx %w[dc],%[dc]\n\t&quot;
+<span class="lineNum">     410 </span>            :     &quot;cdq\n\t&quot;
+<span class="lineNum">     411 </span>            :     &quot;movdqa %%xmm0,%%xmm1\n\t&quot;
+<span class="lineNum">     412 </span>            :     &quot;punpckhqdq %%xmm0,%%xmm0\n\t&quot;
+<span class="lineNum">     413 </span>            :     &quot;paddd %%xmm1,%%xmm0\n\t&quot;
+<span class="lineNum">     414 </span>            :     &quot;pshuflw $0xE,%%xmm0,%%xmm1\n\t&quot;
+<span class="lineNum">     415 </span>            :     &quot;paddd %%xmm1,%%xmm0\n\t&quot;
+<span class="lineNum">     416 </span>            :     &quot;movd %%xmm0,%[ret]\n\t&quot;
+<span class="lineNum">     417 </span>            :     /*The sums produced by OC_HADAMARD_ABS_ACCUM_8x8 each have an extra 4
+<span class="lineNum">     418 </span>            :        added to them, a factor of two removed, and the DC value included;
+<span class="lineNum">     419 </span>            :        correct the final sum here.*/
+<span class="lineNum">     420 </span>            :     &quot;lea -64(%[ret2],%[ret],2),%[ret]\n\t&quot;
+<span class="lineNum">     421 </span>            :     &quot;xor %[dc],%[ret2]\n\t&quot;
+<span class="lineNum">     422 </span>            :     &quot;sub %[ret2],%[ret]\n\t&quot;
+<span class="lineNum">     423 </span>            :     /*Although it looks like we're using 7 registers here, gcc can alias %[ret]
+<span class="lineNum">     424 </span>            :        and %[dc] with some of the inputs, since for once we don't write to
+<span class="lineNum">     425 </span>            :        them until after we're done using everything but %[buf].*/
+<span class="lineNum">     426 </span>            :     /*Note that _src_ystride and _ref_ystride must be given non-overlapping
+<span class="lineNum">     427 </span>            :        constraints, otherewise if gcc can prove they're equal it will allocate
+<span class="lineNum">     428 </span>            :        them to the same register (which is bad); _src and _ref face a similar
+<span class="lineNum">     429 </span>            :        problem.
+<span class="lineNum">     430 </span>            :       All four are destructively modified, but if we list them as output
+<span class="lineNum">     431 </span>            :        constraints, gcc can't alias them with other outputs.*/
+<span class="lineNum">     432 </span>            :     :[ret]&quot;=r&quot;(ret),[ret2]&quot;=d&quot;(ret2),[dc]&quot;=a&quot;(dc),
+<span class="lineNum">     433 </span><span class="lineNoCov">          0 :      [buf]&quot;=m&quot;(OC_ARRAY_OPERAND(ogg_int16_t,buf,16))</span>
+<span class="lineNum">     434 </span><span class="lineNoCov">          0 :     :[src]&quot;S&quot;(_src),[src_ystride]&quot;c&quot;((ptrdiff_t)_src_ystride),</span>
+<span class="lineNum">     435 </span><span class="lineNoCov">          0 :      [ref]&quot;a&quot;(_ref),[ref_ystride]&quot;d&quot;((ptrdiff_t)_ref_ystride)</span>
+<span class="lineNum">     436 </span>            :     /*We have to use neg, so we actually clobber the condition codes for once
+<span class="lineNum">     437 </span>            :        (not to mention sub, and add).*/
+<span class="lineNum">     438 </span>            :     :&quot;cc&quot;
+<span class="lineNum">     439 </span>            :   );
+<span class="lineNum">     440 </span><span class="lineNoCov">          0 :   *_dc=dc;</span>
+<span class="lineNum">     441 </span><span class="lineNoCov">          0 :   return ret;</span>
+<a name="442"><span class="lineNum">     442 </span>            : }</a>
+<span class="lineNum">     443 </span>            : 
+<span class="lineNum">     444 </span><span class="lineNoCov">          0 : unsigned oc_enc_frag_satd_sse2(int *_dc,const unsigned char *_src,</span>
+<span class="lineNum">     445 </span>            :  const unsigned char *_ref,int _ystride){
+<span class="lineNum">     446 </span><span class="lineNoCov">          0 :   return oc_int_frag_satd_sse2(_dc,_src,_ystride,_ref,_ystride);</span>
+<a name="447"><span class="lineNum">     447 </span>            : }</a>
+<span class="lineNum">     448 </span>            : 
+<span class="lineNum">     449 </span><span class="lineNoCov">          0 : unsigned oc_enc_frag_satd2_sse2(int *_dc,const unsigned char *_src,</span>
+<span class="lineNum">     450 </span>            :  const unsigned char *_ref1,const unsigned char *_ref2,int _ystride){
+<span class="lineNum">     451 </span>            :   OC_ALIGN8(unsigned char ref[64]);
+<span class="lineNum">     452 </span><span class="lineNoCov">          0 :   oc_int_frag_copy2_mmxext(ref,8,_ref1,_ref2,_ystride);</span>
+<span class="lineNum">     453 </span><span class="lineNoCov">          0 :   return oc_int_frag_satd_sse2(_dc,_src,_ystride,ref,8);</span>
+<a name="454"><span class="lineNum">     454 </span>            : }</a>
+<span class="lineNum">     455 </span>            : 
+<span class="lineNum">     456 </span><span class="lineNoCov">          0 : unsigned oc_enc_frag_intra_satd_sse2(int *_dc,</span>
+<span class="lineNum">     457 </span>            :  const unsigned char *_src,int _ystride){
+<span class="lineNum">     458 </span>            :   OC_ALIGN16(ogg_int16_t buf[16]);
+<span class="lineNum">     459 </span>            :   unsigned ret;
+<span class="lineNum">     460 </span>            :   int      dc;
+<span class="lineNum">     461 </span><span class="lineNoCov">          0 :   __asm__ __volatile__(</span>
+<span class="lineNum">     462 </span>            :     OC_LOAD_8x8
+<span class="lineNum">     463 </span>            :     OC_HADAMARD_8x8
+<span class="lineNum">     464 </span>            :     OC_TRANSPOSE_8x8
+<span class="lineNum">     465 </span>            :     /*We split out the stages here so we can save the DC coefficient in the
+<span class="lineNum">     466 </span>            :        middle.*/
+<span class="lineNum">     467 </span>            :     OC_HADAMARD_AB_8x8
+<span class="lineNum">     468 </span>            :     OC_HADAMARD_C_ABS_ACCUM_A_8x8
+<span class="lineNum">     469 </span>            :     &quot;movd %%xmm1,%[dc]\n\t&quot;
+<span class="lineNum">     470 </span>            :     OC_HADAMARD_C_ABS_ACCUM_B_8x8
+<span class="lineNum">     471 </span>            :     /*Up to this point, everything fit in 16 bits (8 input + 1 for the
+<span class="lineNum">     472 </span>            :        difference + 2*3 for the two 8-point 1-D Hadamards - 1 for the abs - 1
+<span class="lineNum">     473 </span>            :        for the factor of two we dropped + 3 for the vertical accumulation).
+<span class="lineNum">     474 </span>            :       Now we finally have to promote things to dwords.*/
+<span class="lineNum">     475 </span>            :     &quot;pmaddwd %%xmm7,%%xmm0\n\t&quot;
+<span class="lineNum">     476 </span>            :     /*We assume that the DC coefficient is always positive (which is true,
+<span class="lineNum">     477 </span>            :        because the input to the INTRA transform was not a difference).*/
+<span class="lineNum">     478 </span>            :     &quot;movzx %w[dc],%[dc]\n\t&quot;
+<span class="lineNum">     479 </span>            :     &quot;movdqa %%xmm0,%%xmm1\n\t&quot;
+<span class="lineNum">     480 </span>            :     &quot;punpckhqdq %%xmm0,%%xmm0\n\t&quot;
+<span class="lineNum">     481 </span>            :     &quot;paddd %%xmm1,%%xmm0\n\t&quot;
+<span class="lineNum">     482 </span>            :     &quot;pshuflw $0xE,%%xmm0,%%xmm1\n\t&quot;
+<span class="lineNum">     483 </span>            :     &quot;paddd %%xmm1,%%xmm0\n\t&quot;
+<span class="lineNum">     484 </span>            :     &quot;movd %%xmm0,%[ret]\n\t&quot;
+<span class="lineNum">     485 </span>            :     &quot;lea -64(%[ret],%[ret]),%[ret]\n\t&quot;
+<span class="lineNum">     486 </span>            :     &quot;sub %[dc],%[ret]\n\t&quot;
+<span class="lineNum">     487 </span>            :     /*Although it looks like we're using 7 registers here, gcc can alias %[ret]
+<span class="lineNum">     488 </span>            :        and %[dc] with some of the inputs, since for once we don't write to
+<span class="lineNum">     489 </span>            :        them until after we're done using everything but %[buf].*/
+<span class="lineNum">     490 </span>            :     :[ret]&quot;=a&quot;(ret),[dc]&quot;=r&quot;(dc),
+<span class="lineNum">     491 </span><span class="lineNoCov">          0 :      [buf]&quot;=m&quot;(OC_ARRAY_OPERAND(ogg_int16_t,buf,16))</span>
+<span class="lineNum">     492 </span><span class="lineNoCov">          0 :     :[src]&quot;r&quot;(_src),[src4]&quot;r&quot;(_src+4*_ystride),</span>
+<span class="lineNum">     493 </span><span class="lineNoCov">          0 :      [ystride]&quot;r&quot;((ptrdiff_t)_ystride),[ystride3]&quot;r&quot;((ptrdiff_t)3*_ystride)</span>
+<span class="lineNum">     494 </span>            :     /*We have to use sub, so we actually clobber the condition codes for once.*/
+<span class="lineNum">     495 </span>            :     :&quot;cc&quot;
+<span class="lineNum">     496 </span>            :   );
+<span class="lineNum">     497 </span><span class="lineNoCov">          0 :   *_dc=dc;</span>
+<span class="lineNum">     498 </span><span class="lineNoCov">          0 :   return ret;</span>
+<span class="lineNum">     499 </span>            : }
+<span class="lineNum">     500 </span>            : 
+<span class="lineNum">     501 </span>            : #endif
+</pre>
+      </td>
+    </tr>
+  </table>
+  <br>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="ruler"><img src="../../glass.png" width=3 height=3 alt=""></td></tr>
+    <tr><td class="versionInfo">Generated by: <a href="http://ltp.sourceforge.net/coverage/lcov.php" target="_parent">LCOV version 1.13</a></td></tr>
+  </table>
+  <br>
+
+</body>
+</html>

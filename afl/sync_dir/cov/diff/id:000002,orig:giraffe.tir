@@ -1,0 +1,4 @@
+diff id:000001,orig:black2.tir -> id:000002,orig:giraffe.tir
+Src file: /home/benegegalaxy/afl/parse/theora/examples/dump_video.c
+  New 'line' coverage: 398
+  New 'line' coverage: 399

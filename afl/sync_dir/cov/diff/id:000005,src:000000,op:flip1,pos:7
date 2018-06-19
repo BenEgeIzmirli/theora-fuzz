@@ -1,0 +1,9 @@
+diff id:000004,src:000000,op:flip1,pos:7 -> id:000005,src:000000,op:flip1,pos:7
+Src file: /home/benegegalaxy/afl/parse/theora/examples/tools.c
+  New 'line' coverage: 179
+  New 'line' coverage: 180
+Src file: /home/benegegalaxy/afl/parse/theora/lib/state.c
+  New 'line' coverage: 407
+Src file: /home/benegegalaxy/afl/parse/theora/lib/dequant.c
+  New 'line' coverage: 82
+  New 'line' coverage: 83

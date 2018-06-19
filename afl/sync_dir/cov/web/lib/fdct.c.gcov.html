@@ -1,0 +1,493 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <title>LCOV - trace.lcov_info_final - lib/fdct.c</title>
+  <link rel="stylesheet" type="text/css" href="../gcov.css">
+</head>
+
+<body>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="title">LCOV - code coverage report</td></tr>
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+
+    <tr>
+      <td width="100%">
+        <table cellpadding=1 border=0 width="100%">
+          <tr>
+            <td width="10%" class="headerItem">Current view:</td>
+            <td width="35%" class="headerValue"><a href="../index.html">top level</a> - <a href="index.html">lib</a> - fdct.c<span style="font-size: 80%;"> (source / <a href="fdct.c.func-sort-c.html">functions</a>)</span></td>
+            <td width="5%"></td>
+            <td width="15%"></td>
+            <td width="10%" class="headerCovTableHead">Hit</td>
+            <td width="10%" class="headerCovTableHead">Total</td>
+            <td width="15%" class="headerCovTableHead">Coverage</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Test:</td>
+            <td class="headerValue">trace.lcov_info_final</td>
+            <td></td>
+            <td class="headerItem">Lines:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">57</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr>
+            <td class="headerItem">Date:</td>
+            <td class="headerValue">2018-06-19 06:09:25</td>
+            <td></td>
+            <td class="headerItem">Functions:</td>
+            <td class="headerCovTableEntry">0</td>
+            <td class="headerCovTableEntry">2</td>
+            <td class="headerCovTableEntryLo">0.0 %</td>
+          </tr>
+          <tr><td><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+  </table>
+
+  <table cellpadding=0 cellspacing=0 border=0>
+    <tr>
+      <td><br></td>
+    </tr>
+    <tr>
+      <td>
+<pre class="sourceHeading">          Line data    Source code</pre>
+<pre class="source">
+<a name="1"><span class="lineNum">       1 </span>            : /********************************************************************</a>
+<span class="lineNum">       2 </span>            :  *                                                                  *
+<span class="lineNum">       3 </span>            :  * THIS FILE IS PART OF THE OggTheora SOFTWARE CODEC SOURCE CODE.   *
+<span class="lineNum">       4 </span>            :  * USE, DISTRIBUTION AND REPRODUCTION OF THIS LIBRARY SOURCE IS     *
+<span class="lineNum">       5 </span>            :  * GOVERNED BY A BSD-STYLE SOURCE LICENSE INCLUDED WITH THIS SOURCE *
+<span class="lineNum">       6 </span>            :  * IN 'COPYING'. PLEASE READ THESE TERMS BEFORE DISTRIBUTING.       *
+<span class="lineNum">       7 </span>            :  *                                                                  *
+<span class="lineNum">       8 </span>            :  * THE Theora SOURCE CODE IS COPYRIGHT (C) 2002-2009                *
+<span class="lineNum">       9 </span>            :  * by the Xiph.Org Foundation http://www.xiph.org/                  *
+<span class="lineNum">      10 </span>            :  *                                                                  *
+<span class="lineNum">      11 </span>            :  ********************************************************************
+<span class="lineNum">      12 </span>            : 
+<span class="lineNum">      13 </span>            :   function:
+<span class="lineNum">      14 </span>            :   last mod: $Id$
+<span class="lineNum">      15 </span>            : 
+<span class="lineNum">      16 </span>            :  ********************************************************************/
+<span class="lineNum">      17 </span>            : #include &quot;encint.h&quot;
+<span class="lineNum">      18 </span>            : #include &quot;dct.h&quot;
+<span class="lineNum">      19 </span>            : 
+<span class="lineNum">      20 </span>            : 
+<span class="lineNum">      21 </span>            : 
+<span class="lineNum">      22 </span>            : /*Performs a forward 8 point Type-II DCT transform.
+<span class="lineNum">      23 </span>            :   The output is scaled by a factor of 2 from the orthonormal version of the
+<span class="lineNum">      24 </span>            :    transform.
+<span class="lineNum">      25 </span>            :   _y: The buffer to store the result in.
+<span class="lineNum">      26 </span>            :       Data will be placed the first 8 entries (e.g., in a row of an 8x8 block).
+<a name="27"><span class="lineNum">      27 </span>            :   _x: The input coefficients.</a>
+<span class="lineNum">      28 </span>            :       Every 8th entry is used (e.g., from a column of an 8x8 block).*/
+<span class="lineNum">      29 </span><span class="lineNoCov">          0 : static void oc_fdct8(ogg_int16_t _y[8],const ogg_int16_t *_x){</span>
+<span class="lineNum">      30 </span>            :   int t0;
+<span class="lineNum">      31 </span>            :   int t1;
+<span class="lineNum">      32 </span>            :   int t2;
+<span class="lineNum">      33 </span>            :   int t3;
+<span class="lineNum">      34 </span>            :   int t4;
+<span class="lineNum">      35 </span>            :   int t5;
+<span class="lineNum">      36 </span>            :   int t6;
+<span class="lineNum">      37 </span>            :   int t7;
+<span class="lineNum">      38 </span>            :   int r;
+<span class="lineNum">      39 </span>            :   int s;
+<span class="lineNum">      40 </span>            :   int u;
+<span class="lineNum">      41 </span>            :   int v;
+<span class="lineNum">      42 </span>            :   /*Stage 1:*/
+<span class="lineNum">      43 </span>            :   /*0-7 butterfly.*/
+<span class="lineNum">      44 </span><span class="lineNoCov">          0 :   t0=_x[0&lt;&lt;3]+(int)_x[7&lt;&lt;3];</span>
+<span class="lineNum">      45 </span><span class="lineNoCov">          0 :   t7=_x[0&lt;&lt;3]-(int)_x[7&lt;&lt;3];</span>
+<span class="lineNum">      46 </span>            :   /*1-6 butterfly.*/
+<span class="lineNum">      47 </span><span class="lineNoCov">          0 :   t1=_x[1&lt;&lt;3]+(int)_x[6&lt;&lt;3];</span>
+<span class="lineNum">      48 </span><span class="lineNoCov">          0 :   t6=_x[1&lt;&lt;3]-(int)_x[6&lt;&lt;3];</span>
+<span class="lineNum">      49 </span>            :   /*2-5 butterfly.*/
+<span class="lineNum">      50 </span><span class="lineNoCov">          0 :   t2=_x[2&lt;&lt;3]+(int)_x[5&lt;&lt;3];</span>
+<span class="lineNum">      51 </span><span class="lineNoCov">          0 :   t5=_x[2&lt;&lt;3]-(int)_x[5&lt;&lt;3];</span>
+<span class="lineNum">      52 </span>            :   /*3-4 butterfly.*/
+<span class="lineNum">      53 </span><span class="lineNoCov">          0 :   t3=_x[3&lt;&lt;3]+(int)_x[4&lt;&lt;3];</span>
+<span class="lineNum">      54 </span><span class="lineNoCov">          0 :   t4=_x[3&lt;&lt;3]-(int)_x[4&lt;&lt;3];</span>
+<span class="lineNum">      55 </span>            :   /*Stage 2:*/
+<span class="lineNum">      56 </span>            :   /*0-3 butterfly.*/
+<span class="lineNum">      57 </span><span class="lineNoCov">          0 :   r=t0+t3;</span>
+<span class="lineNum">      58 </span><span class="lineNoCov">          0 :   t3=t0-t3;</span>
+<span class="lineNum">      59 </span><span class="lineNoCov">          0 :   t0=r;</span>
+<span class="lineNum">      60 </span>            :   /*1-2 butterfly.*/
+<span class="lineNum">      61 </span><span class="lineNoCov">          0 :   r=t1+t2;</span>
+<span class="lineNum">      62 </span><span class="lineNoCov">          0 :   t2=t1-t2;</span>
+<span class="lineNum">      63 </span><span class="lineNoCov">          0 :   t1=r;</span>
+<span class="lineNum">      64 </span>            :   /*6-5 butterfly.*/
+<span class="lineNum">      65 </span><span class="lineNoCov">          0 :   r=t6+t5;</span>
+<span class="lineNum">      66 </span><span class="lineNoCov">          0 :   t5=t6-t5;</span>
+<span class="lineNum">      67 </span><span class="lineNoCov">          0 :   t6=r;</span>
+<span class="lineNum">      68 </span>            :   /*Stages 3 and 4 are where all the approximation occurs.
+<span class="lineNum">      69 </span>            :     These are chosen to be as close to an exact inverse of the approximations
+<span class="lineNum">      70 </span>            :      made in the iDCT as possible, while still using mostly 16-bit arithmetic.
+<span class="lineNum">      71 </span>            :     We use some 16x16-&gt;32 signed MACs, but those still commonly execute in 1
+<span class="lineNum">      72 </span>            :      cycle on a 16-bit DSP.
+<span class="lineNum">      73 </span>            :     For example, s=(27146*t5+0x4000&gt;&gt;16)+t5+(t5!=0) is an exact inverse of
+<span class="lineNum">      74 </span>            :      t5=(OC_C4S4*s&gt;&gt;16).
+<span class="lineNum">      75 </span>            :     That is, applying the latter to the output of the former will recover t5
+<span class="lineNum">      76 </span>            :      exactly (over the valid input range of t5, -23171...23169).
+<span class="lineNum">      77 </span>            :     We increase the rounding bias to 0xB500 in this particular case so that
+<span class="lineNum">      78 </span>            :      errors inverting the subsequent butterfly are not one-sided (e.g., the
+<span class="lineNum">      79 </span>            :      mean error is very close to zero).
+<span class="lineNum">      80 </span>            :     The (t5!=0) term could be replaced simply by 1, but we want to send 0 to 0.
+<span class="lineNum">      81 </span>            :     The fDCT of an all-zeros block will still not be zero, because of the
+<span class="lineNum">      82 </span>            :      biases we added at the very beginning of the process, but it will be close
+<span class="lineNum">      83 </span>            :      enough that it is guaranteed to round to zero.*/
+<span class="lineNum">      84 </span>            :   /*Stage 3:*/
+<span class="lineNum">      85 </span>            :   /*4-5 butterfly.*/
+<span class="lineNum">      86 </span><span class="lineNoCov">          0 :   s=(27146*t5+0xB500&gt;&gt;16)+t5+(t5!=0)&gt;&gt;1;</span>
+<span class="lineNum">      87 </span><span class="lineNoCov">          0 :   r=t4+s;</span>
+<span class="lineNum">      88 </span><span class="lineNoCov">          0 :   t5=t4-s;</span>
+<span class="lineNum">      89 </span><span class="lineNoCov">          0 :   t4=r;</span>
+<span class="lineNum">      90 </span>            :   /*7-6 butterfly.*/
+<span class="lineNum">      91 </span><span class="lineNoCov">          0 :   s=(27146*t6+0xB500&gt;&gt;16)+t6+(t6!=0)&gt;&gt;1;</span>
+<span class="lineNum">      92 </span><span class="lineNoCov">          0 :   r=t7+s;</span>
+<span class="lineNum">      93 </span><span class="lineNoCov">          0 :   t6=t7-s;</span>
+<span class="lineNum">      94 </span><span class="lineNoCov">          0 :   t7=r;</span>
+<span class="lineNum">      95 </span>            :   /*Stage 4:*/
+<span class="lineNum">      96 </span>            :   /*0-1 butterfly.*/
+<span class="lineNum">      97 </span><span class="lineNoCov">          0 :   r=(27146*t0+0x4000&gt;&gt;16)+t0+(t0!=0);</span>
+<span class="lineNum">      98 </span><span class="lineNoCov">          0 :   s=(27146*t1+0xB500&gt;&gt;16)+t1+(t1!=0);</span>
+<span class="lineNum">      99 </span><span class="lineNoCov">          0 :   u=r+s&gt;&gt;1;</span>
+<span class="lineNum">     100 </span><span class="lineNoCov">          0 :   v=r-u;</span>
+<span class="lineNum">     101 </span><span class="lineNoCov">          0 :   _y[0]=u;</span>
+<span class="lineNum">     102 </span><span class="lineNoCov">          0 :   _y[4]=v;</span>
+<span class="lineNum">     103 </span>            :   /*3-2 rotation by 6pi/16*/
+<span class="lineNum">     104 </span><span class="lineNoCov">          0 :   u=(OC_C6S2*t2+OC_C2S6*t3+0x6CB7&gt;&gt;16)+(t3!=0);</span>
+<span class="lineNum">     105 </span><span class="lineNoCov">          0 :   s=(OC_C6S2*u&gt;&gt;16)-t2;</span>
+<span class="lineNum">     106 </span><span class="lineNoCov">          0 :   v=(s*21600+0x2800&gt;&gt;18)+s+(s!=0);</span>
+<span class="lineNum">     107 </span><span class="lineNoCov">          0 :   _y[2]=u;</span>
+<span class="lineNum">     108 </span><span class="lineNoCov">          0 :   _y[6]=v;</span>
+<span class="lineNum">     109 </span>            :   /*6-5 rotation by 3pi/16*/
+<span class="lineNum">     110 </span><span class="lineNoCov">          0 :   u=(OC_C5S3*t6+OC_C3S5*t5+0x0E3D&gt;&gt;16)+(t5!=0);</span>
+<span class="lineNum">     111 </span><span class="lineNoCov">          0 :   s=t6-(OC_C5S3*u&gt;&gt;16);</span>
+<span class="lineNum">     112 </span><span class="lineNoCov">          0 :   v=(s*26568+0x3400&gt;&gt;17)+s+(s!=0);</span>
+<span class="lineNum">     113 </span><span class="lineNoCov">          0 :   _y[5]=u;</span>
+<span class="lineNum">     114 </span><span class="lineNoCov">          0 :   _y[3]=v;</span>
+<span class="lineNum">     115 </span>            :   /*7-4 rotation by 7pi/16*/
+<span class="lineNum">     116 </span><span class="lineNoCov">          0 :   u=(OC_C7S1*t4+OC_C1S7*t7+0x7B1B&gt;&gt;16)+(t7!=0);</span>
+<span class="lineNum">     117 </span><span class="lineNoCov">          0 :   s=(OC_C7S1*u&gt;&gt;16)-t4;</span>
+<span class="lineNum">     118 </span><span class="lineNoCov">          0 :   v=(s*20539+0x3000&gt;&gt;20)+s+(s!=0);</span>
+<span class="lineNum">     119 </span><span class="lineNoCov">          0 :   _y[1]=u;</span>
+<span class="lineNum">     120 </span><span class="lineNoCov">          0 :   _y[7]=v;</span>
+<span class="lineNum">     121 </span><span class="lineNoCov">          0 : }</span>
+<span class="lineNum">     122 </span>            : 
+<span class="lineNum">     123 </span>            : /*Performs a forward 8x8 Type-II DCT transform.
+<span class="lineNum">     124 </span>            :   The output is scaled by a factor of 4 relative to the orthonormal version
+<span class="lineNum">     125 </span>            :    of the transform.
+<span class="lineNum">     126 </span>            :   _y: The buffer to store the result in.
+<a name="127"><span class="lineNum">     127 </span>            :       This may be the same as _x.</a>
+<span class="lineNum">     128 </span>            :   _x: The input coefficients. */
+<span class="lineNum">     129 </span><span class="lineNoCov">          0 : void oc_enc_fdct8x8_c(ogg_int16_t _y[64],const ogg_int16_t _x[64]){</span>
+<span class="lineNum">     130 </span>            :   const ogg_int16_t *in;
+<span class="lineNum">     131 </span>            :   ogg_int16_t       *end;
+<span class="lineNum">     132 </span>            :   ogg_int16_t       *out;
+<span class="lineNum">     133 </span>            :   ogg_int16_t        w[64];
+<span class="lineNum">     134 </span>            :   int                i;
+<span class="lineNum">     135 </span>            :   /*Add two extra bits of working precision to improve accuracy; any more and
+<span class="lineNum">     136 </span>            :      we could overflow.*/
+<span class="lineNum">     137 </span><span class="lineNoCov">          0 :   for(i=0;i&lt;64;i++)w[i]=_x[i]&lt;&lt;2;</span>
+<span class="lineNum">     138 </span>            :   /*These biases correct for some systematic error that remains in the full
+<span class="lineNum">     139 </span>            :      fDCT-&gt;iDCT round trip.*/
+<span class="lineNum">     140 </span><span class="lineNoCov">          0 :   w[0]+=(w[0]!=0)+1;</span>
+<span class="lineNum">     141 </span><span class="lineNoCov">          0 :   w[1]++;</span>
+<span class="lineNum">     142 </span><span class="lineNoCov">          0 :   w[8]--;</span>
+<span class="lineNum">     143 </span>            :   /*Transform columns of w into rows of _y.*/
+<span class="lineNum">     144 </span><span class="lineNoCov">          0 :   for(in=w,out=_y,end=out+64;out&lt;end;in++,out+=8)oc_fdct8(out,in);</span>
+<span class="lineNum">     145 </span>            :   /*Transform columns of _y into rows of w.*/
+<span class="lineNum">     146 </span><span class="lineNoCov">          0 :   for(in=_y,out=w,end=out+64;out&lt;end;in++,out+=8)oc_fdct8(out,in);</span>
+<span class="lineNum">     147 </span>            :   /*Round the result back to the external working precision (which is still
+<span class="lineNum">     148 </span>            :      scaled by four relative to the orthogonal result).
+<span class="lineNum">     149 </span>            :     TODO: We should just update the external working precision.*/
+<span class="lineNum">     150 </span><span class="lineNoCov">          0 :   for(i=0;i&lt;64;i++)_y[i]=w[OC_FZIG_ZAG[i]]+2&gt;&gt;2;</span>
+<span class="lineNum">     151 </span><span class="lineNoCov">          0 : }</span>
+<span class="lineNum">     152 </span>            : 
+<span class="lineNum">     153 </span>            : 
+<span class="lineNum">     154 </span>            : 
+<span class="lineNum">     155 </span>            : /*This does not seem to outperform simple LFE border padding before MC.
+<span class="lineNum">     156 </span>            :   It yields higher PSNR, but much higher bitrate usage.*/
+<span class="lineNum">     157 </span>            : #if 0
+<span class="lineNum">     158 </span>            : typedef struct oc_extension_info oc_extension_info;
+<span class="lineNum">     159 </span>            : 
+<span class="lineNum">     160 </span>            : 
+<span class="lineNum">     161 </span>            : 
+<span class="lineNum">     162 </span>            : /*Information needed to pad boundary blocks.
+<span class="lineNum">     163 </span>            :   We multiply each row/column by an extension matrix that fills in the padding
+<span class="lineNum">     164 </span>            :    values as a linear combination of the active values, so that an equivalent
+<span class="lineNum">     165 </span>            :    number of coefficients are forced to zero.
+<span class="lineNum">     166 </span>            :   This costs at most 16 multiplies, the same as a 1-D fDCT itself, and as
+<span class="lineNum">     167 </span>            :    little as 7 multiplies.
+<span class="lineNum">     168 </span>            :   We compute the extension matrices for every possible shape in advance, as
+<span class="lineNum">     169 </span>            :    there are only 35.
+<span class="lineNum">     170 </span>            :   The coefficients for all matrices are stored in a single array to take
+<span class="lineNum">     171 </span>            :    advantage of the overlap and repetitiveness of many of the shapes.
+<span class="lineNum">     172 </span>            :   A similar technique is applied to the offsets into this array.
+<span class="lineNum">     173 </span>            :   This reduces the required table storage by about 48%.
+<span class="lineNum">     174 </span>            :   See tools/extgen.c for details.
+<span class="lineNum">     175 </span>            :   We could conceivably do the same for all 256 possible shapes.*/
+<span class="lineNum">     176 </span>            : struct oc_extension_info{
+<span class="lineNum">     177 </span>            :   /*The mask of the active pixels in the shape.*/
+<span class="lineNum">     178 </span>            :   short                     mask;
+<span class="lineNum">     179 </span>            :   /*The number of active pixels in the shape.*/
+<span class="lineNum">     180 </span>            :   short                     na;
+<span class="lineNum">     181 </span>            :   /*The extension matrix.
+<span class="lineNum">     182 </span>            :     This is (8-na)xna*/
+<span class="lineNum">     183 </span>            :   const ogg_int16_t *const *ext;
+<span class="lineNum">     184 </span>            :   /*The pixel indices: na active pixels followed by 8-na padding pixels.*/
+<span class="lineNum">     185 </span>            :   unsigned char             pi[8];
+<span class="lineNum">     186 </span>            :   /*The coefficient indices: na unconstrained coefficients followed by 8-na
+<span class="lineNum">     187 </span>            :      coefficients to be forced to zero.*/
+<span class="lineNum">     188 </span>            :   unsigned char             ci[8];
+<span class="lineNum">     189 </span>            : };
+<span class="lineNum">     190 </span>            : 
+<span class="lineNum">     191 </span>            : 
+<span class="lineNum">     192 </span>            : /*The number of shapes we need.*/
+<span class="lineNum">     193 </span>            : #define OC_NSHAPES   (35)
+<span class="lineNum">     194 </span>            : 
+<span class="lineNum">     195 </span>            : static const ogg_int16_t OC_EXT_COEFFS[229]={
+<span class="lineNum">     196 </span>            :   0x7FFF,0xE1F8,0x6903,0xAA79,0x5587,0x7FFF,0x1E08,0x7FFF,
+<span class="lineNum">     197 </span>            :   0x5587,0xAA79,0x6903,0xE1F8,0x7FFF,0x0000,0x0000,0x0000,
+<span class="lineNum">     198 </span>            :   0x7FFF,0x0000,0x0000,0x7FFF,0x8000,0x7FFF,0x0000,0x0000,
+<span class="lineNum">     199 </span>            :   0x7FFF,0xE1F8,0x1E08,0xB0A7,0xAA1D,0x337C,0x7FFF,0x4345,
+<span class="lineNum">     200 </span>            :   0x2267,0x4345,0x7FFF,0x337C,0xAA1D,0xB0A7,0x8A8C,0x4F59,
+<span class="lineNum">     201 </span>            :   0x03B4,0xE2D6,0x7FFF,0x2CF3,0x7FFF,0xE2D6,0x03B4,0x4F59,
+<span class="lineNum">     202 </span>            :   0x8A8C,0x1103,0x7AEF,0x5225,0xDF60,0xC288,0xDF60,0x5225,
+<span class="lineNum">     203 </span>            :   0x7AEF,0x1103,0x668A,0xD6EE,0x3A16,0x0E6C,0xFA07,0x0E6C,
+<span class="lineNum">     204 </span>            :   0x3A16,0xD6EE,0x668A,0x2A79,0x2402,0x980F,0x50F5,0x4882,
+<span class="lineNum">     205 </span>            :   0x50F5,0x980F,0x2402,0x2A79,0xF976,0x2768,0x5F22,0x2768,
+<span class="lineNum">     206 </span>            :   0xF976,0x1F91,0x76C1,0xE9AE,0x76C1,0x1F91,0x7FFF,0xD185,
+<span class="lineNum">     207 </span>            :   0x0FC8,0xD185,0x7FFF,0x4F59,0x4345,0xED62,0x4345,0x4F59,
+<span class="lineNum">     208 </span>            :   0xF574,0x5D99,0x2CF3,0x5D99,0xF574,0x5587,0x3505,0x30FC,
+<span class="lineNum">     209 </span>            :   0xF482,0x953C,0xEAC4,0x7FFF,0x4F04,0x7FFF,0xEAC4,0x953C,
+<span class="lineNum">     210 </span>            :   0xF482,0x30FC,0x4F04,0x273D,0xD8C3,0x273D,0x1E09,0x61F7,
+<span class="lineNum">     211 </span>            :   0x1E09,0x273D,0xD8C3,0x273D,0x4F04,0x30FC,0xA57E,0x153C,
+<span class="lineNum">     212 </span>            :   0x6AC4,0x3C7A,0x1E08,0x3C7A,0x6AC4,0x153C,0xA57E,0x7FFF,
+<span class="lineNum">     213 </span>            :   0xA57E,0x5A82,0x6AC4,0x153C,0xC386,0xE1F8,0xC386,0x153C,
+<span class="lineNum">     214 </span>            :   0x6AC4,0x5A82,0xD8C3,0x273D,0x7FFF,0xE1F7,0x7FFF,0x273D,
+<span class="lineNum">     215 </span>            :   0xD8C3,0x4F04,0x30FC,0xD8C3,0x273D,0xD8C3,0x30FC,0x4F04,
+<span class="lineNum">     216 </span>            :   0x1FC8,0x67AD,0x1853,0xE038,0x1853,0x67AD,0x1FC8,0x4546,
+<span class="lineNum">     217 </span>            :   0xE038,0x1FC8,0x3ABA,0x1FC8,0xE038,0x4546,0x3505,0x5587,
+<span class="lineNum">     218 </span>            :   0xF574,0xBC11,0x78F4,0x4AFB,0xE6F3,0x4E12,0x3C11,0xF8F4,
+<span class="lineNum">     219 </span>            :   0x4AFB,0x3C7A,0xF88B,0x3C11,0x78F4,0xCAFB,0x7FFF,0x08CC,
+<span class="lineNum">     220 </span>            :   0x070C,0x236D,0x5587,0x236D,0x070C,0xF88B,0x3C7A,0x4AFB,
+<span class="lineNum">     221 </span>            :   0xF8F4,0x3C11,0x7FFF,0x153C,0xCAFB,0x153C,0x7FFF,0x1E08,
+<span class="lineNum">     222 </span>            :   0xE1F8,0x7FFF,0x08CC,0x7FFF,0xCAFB,0x78F4,0x3C11,0x4E12,
+<span class="lineNum">     223 </span>            :   0xE6F3,0x4AFB,0x78F4,0xBC11,0xFE3D,0x7FFF,0xFE3D,0x2F3A,
+<span class="lineNum">     224 </span>            :   0x7FFF,0x2F3A,0x89BC,0x7FFF,0x89BC
+<span class="lineNum">     225 </span>            : };
+<span class="lineNum">     226 </span>            : 
+<span class="lineNum">     227 </span>            : static const ogg_int16_t *const OC_EXT_ROWS[96]={
+<span class="lineNum">     228 </span>            :   OC_EXT_COEFFS+   0,OC_EXT_COEFFS+   0,OC_EXT_COEFFS+   0,OC_EXT_COEFFS+   0,
+<span class="lineNum">     229 </span>            :   OC_EXT_COEFFS+   0,OC_EXT_COEFFS+   0,OC_EXT_COEFFS+   0,OC_EXT_COEFFS+   6,
+<span class="lineNum">     230 </span>            :   OC_EXT_COEFFS+  27,OC_EXT_COEFFS+  38,OC_EXT_COEFFS+  43,OC_EXT_COEFFS+  32,
+<span class="lineNum">     231 </span>            :   OC_EXT_COEFFS+  49,OC_EXT_COEFFS+  58,OC_EXT_COEFFS+  67,OC_EXT_COEFFS+  71,
+<span class="lineNum">     232 </span>            :   OC_EXT_COEFFS+  62,OC_EXT_COEFFS+  53,OC_EXT_COEFFS+  12,OC_EXT_COEFFS+  15,
+<span class="lineNum">     233 </span>            :   OC_EXT_COEFFS+  14,OC_EXT_COEFFS+  13,OC_EXT_COEFFS+  76,OC_EXT_COEFFS+  81,
+<span class="lineNum">     234 </span>            :   OC_EXT_COEFFS+  86,OC_EXT_COEFFS+  91,OC_EXT_COEFFS+  96,OC_EXT_COEFFS+  98,
+<span class="lineNum">     235 </span>            :   OC_EXT_COEFFS+  93,OC_EXT_COEFFS+  88,OC_EXT_COEFFS+  83,OC_EXT_COEFFS+  78,
+<span class="lineNum">     236 </span>            :   OC_EXT_COEFFS+  12,OC_EXT_COEFFS+  15,OC_EXT_COEFFS+  15,OC_EXT_COEFFS+  12,
+<span class="lineNum">     237 </span>            :   OC_EXT_COEFFS+  12,OC_EXT_COEFFS+  15,OC_EXT_COEFFS+  12,OC_EXT_COEFFS+  15,
+<span class="lineNum">     238 </span>            :   OC_EXT_COEFFS+  15,OC_EXT_COEFFS+  12,OC_EXT_COEFFS+ 103,OC_EXT_COEFFS+ 108,
+<span class="lineNum">     239 </span>            :   OC_EXT_COEFFS+ 126,OC_EXT_COEFFS+  16,OC_EXT_COEFFS+ 137,OC_EXT_COEFFS+ 141,
+<span class="lineNum">     240 </span>            :   OC_EXT_COEFFS+  20,OC_EXT_COEFFS+ 130,OC_EXT_COEFFS+ 113,OC_EXT_COEFFS+ 116,
+<span class="lineNum">     241 </span>            :   OC_EXT_COEFFS+ 146,OC_EXT_COEFFS+ 153,OC_EXT_COEFFS+ 160,OC_EXT_COEFFS+ 167,
+<span class="lineNum">     242 </span>            :   OC_EXT_COEFFS+ 170,OC_EXT_COEFFS+ 163,OC_EXT_COEFFS+ 156,OC_EXT_COEFFS+ 149,
+<span class="lineNum">     243 </span>            :   OC_EXT_COEFFS+ 119,OC_EXT_COEFFS+ 122,OC_EXT_COEFFS+ 174,OC_EXT_COEFFS+ 177,
+<span class="lineNum">     244 </span>            :   OC_EXT_COEFFS+ 182,OC_EXT_COEFFS+ 187,OC_EXT_COEFFS+ 192,OC_EXT_COEFFS+ 197,
+<span class="lineNum">     245 </span>            :   OC_EXT_COEFFS+ 202,OC_EXT_COEFFS+ 207,OC_EXT_COEFFS+ 210,OC_EXT_COEFFS+ 215,
+<span class="lineNum">     246 </span>            :   OC_EXT_COEFFS+ 179,OC_EXT_COEFFS+ 189,OC_EXT_COEFFS+  24,OC_EXT_COEFFS+ 204,
+<span class="lineNum">     247 </span>            :   OC_EXT_COEFFS+ 184,OC_EXT_COEFFS+ 194,OC_EXT_COEFFS+ 212,OC_EXT_COEFFS+ 199,
+<span class="lineNum">     248 </span>            :   OC_EXT_COEFFS+ 217,OC_EXT_COEFFS+ 100,OC_EXT_COEFFS+ 134,OC_EXT_COEFFS+ 135,
+<span class="lineNum">     249 </span>            :   OC_EXT_COEFFS+ 135,OC_EXT_COEFFS+  12,OC_EXT_COEFFS+  15,OC_EXT_COEFFS+ 134,
+<span class="lineNum">     250 </span>            :   OC_EXT_COEFFS+ 134,OC_EXT_COEFFS+ 135,OC_EXT_COEFFS+ 220,OC_EXT_COEFFS+ 223,
+<span class="lineNum">     251 </span>            :   OC_EXT_COEFFS+ 226,OC_EXT_COEFFS+ 227,OC_EXT_COEFFS+ 224,OC_EXT_COEFFS+ 221
+<span class="lineNum">     252 </span>            : };
+<span class="lineNum">     253 </span>            : 
+<span class="lineNum">     254 </span>            : static const oc_extension_info OC_EXTENSION_INFO[OC_NSHAPES]={
+<span class="lineNum">     255 </span>            :   {0x7F,7,OC_EXT_ROWS+  0,{0,1,2,3,4,5,6,7},{0,1,2,4,5,6,7,3}},
+<span class="lineNum">     256 </span>            :   {0xFE,7,OC_EXT_ROWS+  7,{1,2,3,4,5,6,7,0},{0,1,2,4,5,6,7,3}},
+<span class="lineNum">     257 </span>            :   {0x3F,6,OC_EXT_ROWS+  8,{0,1,2,3,4,5,7,6},{0,1,3,4,6,7,5,2}},
+<span class="lineNum">     258 </span>            :   {0xFC,6,OC_EXT_ROWS+ 10,{2,3,4,5,6,7,1,0},{0,1,3,4,6,7,5,2}},
+<span class="lineNum">     259 </span>            :   {0x1F,5,OC_EXT_ROWS+ 12,{0,1,2,3,4,7,6,5},{0,2,3,5,7,6,4,1}},
+<span class="lineNum">     260 </span>            :   {0xF8,5,OC_EXT_ROWS+ 15,{3,4,5,6,7,2,1,0},{0,2,3,5,7,6,4,1}},
+<span class="lineNum">     261 </span>            :   {0x0F,4,OC_EXT_ROWS+ 18,{0,1,2,3,7,6,5,4},{0,2,4,6,7,5,3,1}},
+<span class="lineNum">     262 </span>            :   {0xF0,4,OC_EXT_ROWS+ 18,{4,5,6,7,3,2,1,0},{0,2,4,6,7,5,3,1}},
+<span class="lineNum">     263 </span>            :   {0x07,3,OC_EXT_ROWS+ 22,{0,1,2,7,6,5,4,3},{0,3,6,7,5,4,2,1}},
+<span class="lineNum">     264 </span>            :   {0xE0,3,OC_EXT_ROWS+ 27,{5,6,7,4,3,2,1,0},{0,3,6,7,5,4,2,1}},
+<span class="lineNum">     265 </span>            :   {0x03,2,OC_EXT_ROWS+ 32,{0,1,7,6,5,4,3,2},{0,4,7,6,5,3,2,1}},
+<span class="lineNum">     266 </span>            :   {0xC0,2,OC_EXT_ROWS+ 32,{6,7,5,4,3,2,1,0},{0,4,7,6,5,3,2,1}},
+<span class="lineNum">     267 </span>            :   {0x01,1,OC_EXT_ROWS+  0,{0,7,6,5,4,3,2,1},{0,7,6,5,4,3,2,1}},
+<span class="lineNum">     268 </span>            :   {0x80,1,OC_EXT_ROWS+  0,{7,6,5,4,3,2,1,0},{0,7,6,5,4,3,2,1}},
+<span class="lineNum">     269 </span>            :   {0x7E,6,OC_EXT_ROWS+ 42,{1,2,3,4,5,6,7,0},{0,1,2,5,6,7,4,3}},
+<span class="lineNum">     270 </span>            :   {0x7C,5,OC_EXT_ROWS+ 44,{2,3,4,5,6,7,1,0},{0,1,4,5,7,6,3,2}},
+<span class="lineNum">     271 </span>            :   {0x3E,5,OC_EXT_ROWS+ 47,{1,2,3,4,5,7,6,0},{0,1,4,5,7,6,3,2}},
+<span class="lineNum">     272 </span>            :   {0x78,4,OC_EXT_ROWS+ 50,{3,4,5,6,7,2,1,0},{0,4,5,7,6,3,2,1}},
+<span class="lineNum">     273 </span>            :   {0x3C,4,OC_EXT_ROWS+ 54,{2,3,4,5,7,6,1,0},{0,3,4,7,6,5,2,1}},
+<span class="lineNum">     274 </span>            :   {0x1E,4,OC_EXT_ROWS+ 58,{1,2,3,4,7,6,5,0},{0,4,5,7,6,3,2,1}},
+<span class="lineNum">     275 </span>            :   {0x70,3,OC_EXT_ROWS+ 62,{4,5,6,7,3,2,1,0},{0,5,7,6,4,3,2,1}},
+<span class="lineNum">     276 </span>            :   {0x38,3,OC_EXT_ROWS+ 67,{3,4,5,7,6,2,1,0},{0,5,6,7,4,3,2,1}},
+<span class="lineNum">     277 </span>            :   {0x1C,3,OC_EXT_ROWS+ 72,{2,3,4,7,6,5,1,0},{0,5,6,7,4,3,2,1}},
+<span class="lineNum">     278 </span>            :   {0x0E,3,OC_EXT_ROWS+ 77,{1,2,3,7,6,5,4,0},{0,5,7,6,4,3,2,1}},
+<span class="lineNum">     279 </span>            :   {0x60,2,OC_EXT_ROWS+ 82,{5,6,7,4,3,2,1,0},{0,2,7,6,5,4,3,1}},
+<span class="lineNum">     280 </span>            :   {0x30,2,OC_EXT_ROWS+ 36,{4,5,7,6,3,2,1,0},{0,4,7,6,5,3,2,1}},
+<span class="lineNum">     281 </span>            :   {0x18,2,OC_EXT_ROWS+ 90,{3,4,7,6,5,2,1,0},{0,1,7,6,5,4,3,2}},
+<span class="lineNum">     282 </span>            :   {0x0C,2,OC_EXT_ROWS+ 34,{2,3,7,6,5,4,1,0},{0,4,7,6,5,3,2,1}},
+<span class="lineNum">     283 </span>            :   {0x06,2,OC_EXT_ROWS+ 84,{1,2,7,6,5,4,3,0},{0,2,7,6,5,4,3,1}},
+<span class="lineNum">     284 </span>            :   {0x40,1,OC_EXT_ROWS+  0,{6,7,5,4,3,2,1,0},{0,7,6,5,4,3,2,1}},
+<span class="lineNum">     285 </span>            :   {0x20,1,OC_EXT_ROWS+  0,{5,7,6,4,3,2,1,0},{0,7,6,5,4,3,2,1}},
+<span class="lineNum">     286 </span>            :   {0x10,1,OC_EXT_ROWS+  0,{4,7,6,5,3,2,1,0},{0,7,6,5,4,3,2,1}},
+<span class="lineNum">     287 </span>            :   {0x08,1,OC_EXT_ROWS+  0,{3,7,6,5,4,2,1,0},{0,7,6,5,4,3,2,1}},
+<span class="lineNum">     288 </span>            :   {0x04,1,OC_EXT_ROWS+  0,{2,7,6,5,4,3,1,0},{0,7,6,5,4,3,2,1}},
+<span class="lineNum">     289 </span>            :   {0x02,1,OC_EXT_ROWS+  0,{1,7,6,5,4,3,2,0},{0,7,6,5,4,3,2,1}}
+<span class="lineNum">     290 </span>            : };
+<span class="lineNum">     291 </span>            : 
+<span class="lineNum">     292 </span>            : 
+<span class="lineNum">     293 </span>            : 
+<span class="lineNum">     294 </span>            : /*Pads a single column of a partial block and then performs a forward Type-II
+<span class="lineNum">     295 </span>            :    DCT on the result.
+<span class="lineNum">     296 </span>            :   The input is scaled by a factor of 4 and biased appropriately for the current
+<span class="lineNum">     297 </span>            :    fDCT implementation.
+<span class="lineNum">     298 </span>            :   The output is scaled by an additional factor of 2 from the orthonormal
+<span class="lineNum">     299 </span>            :    version of the transform.
+<span class="lineNum">     300 </span>            :   _y: The buffer to store the result in.
+<span class="lineNum">     301 </span>            :       Data will be placed the first 8 entries (e.g., in a row of an 8x8 block).
+<span class="lineNum">     302 </span>            :   _x: The input coefficients.
+<span class="lineNum">     303 </span>            :       Every 8th entry is used (e.g., from a column of an 8x8 block).
+<span class="lineNum">     304 </span>            :   _e: The extension information for the shape.*/
+<span class="lineNum">     305 </span>            : static void oc_fdct8_ext(ogg_int16_t _y[8],ogg_int16_t *_x,
+<span class="lineNum">     306 </span>            :  const oc_extension_info *_e){
+<span class="lineNum">     307 </span>            :   const unsigned char *pi;
+<span class="lineNum">     308 </span>            :   int                  na;
+<span class="lineNum">     309 </span>            :   na=_e-&gt;na;
+<span class="lineNum">     310 </span>            :   pi=_e-&gt;pi;
+<span class="lineNum">     311 </span>            :   if(na==1){
+<span class="lineNum">     312 </span>            :     int ci;
+<span class="lineNum">     313 </span>            :     /*While the branch below is still correct for shapes with na==1, we can
+<span class="lineNum">     314 </span>            :        perform the entire transform with just 1 multiply in this case instead
+<span class="lineNum">     315 </span>            :        of 23.*/
+<span class="lineNum">     316 </span>            :     _y[0]=(ogg_int16_t)(OC_DIV2_16(OC_C4S4*(_x[pi[0]])));
+<span class="lineNum">     317 </span>            :     for(ci=1;ci&lt;8;ci++)_y[ci]=0;
+<span class="lineNum">     318 </span>            :   }
+<span class="lineNum">     319 </span>            :   else{
+<span class="lineNum">     320 </span>            :     const ogg_int16_t *const *ext;
+<span class="lineNum">     321 </span>            :     int                       zpi;
+<span class="lineNum">     322 </span>            :     int                       api;
+<span class="lineNum">     323 </span>            :     int                       nz;
+<span class="lineNum">     324 </span>            :     /*First multiply by the extension matrix to compute the padding values.*/
+<span class="lineNum">     325 </span>            :     nz=8-na;
+<span class="lineNum">     326 </span>            :     ext=_e-&gt;ext;
+<span class="lineNum">     327 </span>            :     for(zpi=0;zpi&lt;nz;zpi++){
+<span class="lineNum">     328 </span>            :       ogg_int32_t v;
+<span class="lineNum">     329 </span>            :       v=0;
+<span class="lineNum">     330 </span>            :       for(api=0;api&lt;na;api++){
+<span class="lineNum">     331 </span>            :         v+=ext[zpi][api]*(ogg_int32_t)(_x[pi[api]&lt;&lt;3]&lt;&lt;1);
+<span class="lineNum">     332 </span>            :       }
+<span class="lineNum">     333 </span>            :       _x[pi[na+zpi]&lt;&lt;3]=(ogg_int16_t)(v+0x8000&gt;&gt;16)+1&gt;&gt;1;
+<span class="lineNum">     334 </span>            :     }
+<span class="lineNum">     335 </span>            :     oc_fdct8(_y,_x);
+<span class="lineNum">     336 </span>            :   }
+<span class="lineNum">     337 </span>            : }
+<span class="lineNum">     338 </span>            : 
+<span class="lineNum">     339 </span>            : /*Performs a forward 8x8 Type-II DCT transform on blocks which overlap the
+<span class="lineNum">     340 </span>            :    border of the picture region.
+<span class="lineNum">     341 </span>            :   This method ONLY works with rectangular regions.
+<span class="lineNum">     342 </span>            :   _border: A description of which pixels are inside the border.
+<span class="lineNum">     343 </span>            :   _y:      The buffer to store the result in.
+<span class="lineNum">     344 </span>            :            This may be the same as _x.
+<span class="lineNum">     345 </span>            :   _x:      The input pixel values.
+<span class="lineNum">     346 </span>            :            Pixel values outside the border will be ignored.*/
+<span class="lineNum">     347 </span>            : void oc_fdct8x8_border(const oc_border_info *_border,
+<span class="lineNum">     348 </span>            :  ogg_int16_t _y[64],const ogg_int16_t _x[64]){
+<span class="lineNum">     349 </span>            :   ogg_int16_t             *in;
+<span class="lineNum">     350 </span>            :   ogg_int16_t             *out;
+<span class="lineNum">     351 </span>            :   ogg_int16_t              w[64];
+<span class="lineNum">     352 </span>            :   ogg_int64_t              mask;
+<span class="lineNum">     353 </span>            :   const oc_extension_info *cext;
+<span class="lineNum">     354 </span>            :   const oc_extension_info *rext;
+<span class="lineNum">     355 </span>            :   int                      cmask;
+<span class="lineNum">     356 </span>            :   int                      rmask;
+<span class="lineNum">     357 </span>            :   int                      ri;
+<span class="lineNum">     358 </span>            :   int                      ci;
+<span class="lineNum">     359 </span>            :   /*Identify the shapes of the non-zero rows and columns.*/
+<span class="lineNum">     360 </span>            :   rmask=cmask=0;
+<span class="lineNum">     361 </span>            :   mask=_border-&gt;mask;
+<span class="lineNum">     362 </span>            :   for(ri=0;ri&lt;8;ri++){
+<span class="lineNum">     363 </span>            :     /*This aggregation is _only_ correct for rectangular masks.*/
+<span class="lineNum">     364 </span>            :     cmask|=((mask&amp;0xFF)!=0)&lt;&lt;ri;
+<span class="lineNum">     365 </span>            :     rmask|=mask&amp;0xFF;
+<span class="lineNum">     366 </span>            :     mask&gt;&gt;=8;
+<span class="lineNum">     367 </span>            :   }
+<span class="lineNum">     368 </span>            :   /*Find the associated extension info for these shapes.*/
+<span class="lineNum">     369 </span>            :   if(cmask==0xFF)cext=NULL;
+<span class="lineNum">     370 </span>            :   else for(cext=OC_EXTENSION_INFO;cext-&gt;mask!=cmask;){
+<span class="lineNum">     371 </span>            :     /*If we somehow can't find the shape, then just do an unpadded fDCT.
+<span class="lineNum">     372 </span>            :       It won't be efficient, but it should still be correct.*/
+<span class="lineNum">     373 </span>            :     if(++cext&gt;=OC_EXTENSION_INFO+OC_NSHAPES){
+<span class="lineNum">     374 </span>            :       oc_enc_fdct8x8_c(_y,_x);
+<span class="lineNum">     375 </span>            :       return;
+<span class="lineNum">     376 </span>            :     }
+<span class="lineNum">     377 </span>            :   }
+<span class="lineNum">     378 </span>            :   if(rmask==0xFF)rext=NULL;
+<span class="lineNum">     379 </span>            :   else for(rext=OC_EXTENSION_INFO;rext-&gt;mask!=rmask;){
+<span class="lineNum">     380 </span>            :     /*If we somehow can't find the shape, then just do an unpadded fDCT.
+<span class="lineNum">     381 </span>            :       It won't be efficient, but it should still be correct.*/
+<span class="lineNum">     382 </span>            :     if(++rext&gt;=OC_EXTENSION_INFO+OC_NSHAPES){
+<span class="lineNum">     383 </span>            :       oc_enc_fdct8x8_c(_y,_x);
+<span class="lineNum">     384 </span>            :       return;
+<span class="lineNum">     385 </span>            :     }
+<span class="lineNum">     386 </span>            :   }
+<span class="lineNum">     387 </span>            :   /*Add two extra bits of working precision to improve accuracy; any more and
+<span class="lineNum">     388 </span>            :      we could overflow.*/
+<span class="lineNum">     389 </span>            :   for(ci=0;ci&lt;64;ci++)w[ci]=_x[ci]&lt;&lt;2;
+<span class="lineNum">     390 </span>            :   /*These biases correct for some systematic error that remains in the full
+<span class="lineNum">     391 </span>            :      fDCT-&gt;iDCT round trip.
+<span class="lineNum">     392 </span>            :     We can safely add them before padding, since if these pixel values are
+<span class="lineNum">     393 </span>            :      overwritten, we didn't care what they were anyway (and the unbiased values
+<span class="lineNum">     394 </span>            :      will usually yield smaller DCT coefficient magnitudes).*/
+<span class="lineNum">     395 </span>            :   w[0]+=(w[0]!=0)+1;
+<span class="lineNum">     396 </span>            :   w[1]++;
+<span class="lineNum">     397 </span>            :   w[8]--;
+<span class="lineNum">     398 </span>            :   /*Transform the columns.
+<span class="lineNum">     399 </span>            :     We can ignore zero columns without a problem.*/
+<span class="lineNum">     400 </span>            :   in=w;
+<span class="lineNum">     401 </span>            :   out=_y;
+<span class="lineNum">     402 </span>            :   if(cext==NULL)for(ci=0;ci&lt;8;ci++)oc_fdct8(out+(ci&lt;&lt;3),in+ci);
+<span class="lineNum">     403 </span>            :   else for(ci=0;ci&lt;8;ci++)if(rmask&amp;(1&lt;&lt;ci))oc_fdct8_ext(out+(ci&lt;&lt;3),in+ci,cext);
+<span class="lineNum">     404 </span>            :   /*Transform the rows.
+<span class="lineNum">     405 </span>            :     We transform even rows that are supposedly zero, because rounding errors
+<span class="lineNum">     406 </span>            :      may make them slightly non-zero, and this will give a more precise
+<span class="lineNum">     407 </span>            :      reconstruction with very small quantizers.*/
+<span class="lineNum">     408 </span>            :   in=_y;
+<span class="lineNum">     409 </span>            :   out=w;
+<span class="lineNum">     410 </span>            :   if(rext==NULL)for(ri=0;ri&lt;8;ri++)oc_fdct8(out+(ri&lt;&lt;3),in+ri);
+<span class="lineNum">     411 </span>            :   else for(ri=0;ri&lt;8;ri++)oc_fdct8_ext(out+(ri&lt;&lt;3),in+ri,rext);
+<span class="lineNum">     412 </span>            :   /*Round the result back to the external working precision (which is still
+<span class="lineNum">     413 </span>            :      scaled by four relative to the orthogonal result).
+<span class="lineNum">     414 </span>            :     TODO: We should just update the external working precision.*/
+<span class="lineNum">     415 </span>            :   for(ci=0;ci&lt;64;ci++)_y[ci]=w[ci]+2&gt;&gt;2;
+<span class="lineNum">     416 </span>            : }
+<span class="lineNum">     417 </span>            : #endif
+</pre>
+      </td>
+    </tr>
+  </table>
+  <br>
+
+  <table width="100%" border=0 cellspacing=0 cellpadding=0>
+    <tr><td class="ruler"><img src="../glass.png" width=3 height=3 alt=""></td></tr>
+    <tr><td class="versionInfo">Generated by: <a href="http://ltp.sourceforge.net/coverage/lcov.php" target="_parent">LCOV version 1.13</a></td></tr>
+  </table>
+  <br>
+
+</body>
+</html>

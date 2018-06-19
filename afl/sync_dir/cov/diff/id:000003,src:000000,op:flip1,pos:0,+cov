@@ -1,0 +1,4 @@
+diff id:000002,orig:giraffe.tir -> id:000003,src:000000,op:flip1,pos:0,+cov
+Src file: /home/benegegalaxy/afl/parse/theora/examples/tir_to_ogv.c
+  New 'line' coverage: 21
+  New 'line' coverage: 22

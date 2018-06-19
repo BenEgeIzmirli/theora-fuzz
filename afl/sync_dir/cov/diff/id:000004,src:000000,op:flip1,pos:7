@@ -1,0 +1,7 @@
+diff id:000003,src:000000,op:flip1,pos:0,+cov -> id:000004,src:000000,op:flip1,pos:7
+Src file: /home/benegegalaxy/afl/parse/theora/examples/tir_to_ogv.c
+  New 'line' coverage: 29
+  New 'line' coverage: 30
+Src file: /home/benegegalaxy/afl/parse/theora/examples/dump_video.c
+  New 'line' coverage: 424
+  New 'line' coverage: 425

@@ -1,0 +1,4 @@
+diff id:002103,sync:fuzzer021,src:002098 -> id:002104,src:002006,op:int16,pos:1257,val:+1000
+Src file: /home/benegegalaxy/afl/parse/theora/lib/huffdec.c
+  New 'line' coverage: 257
+  New 'line' coverage: 258
