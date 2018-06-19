@@ -83,7 +83,16 @@ leaked memory is not a concern. To do so, run the following in your shell:
 export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:symbolize=0
 ```
 
+### Rebuilding the application
 
+Here's some busywork that can be automated using a little bash magic. First, `cd` to
+the directory where your code that you want to rebuild is contained. (In this repo,
+that is in parse/theora.) Then, run the following command:
+```
+alias remake="( cd $(pwd) ; find . -type f -name \"*.gcno\" | xargs rm ; find . -type f -name \"*.gcda\" | xargs rm ; make clean ; ./autogen.sh && make && make install && make check )"
+```
+From now on, if you modify the theora source files at all, just run the command `remake`
+to clean the directory and rebuild all the sources in it.
 
 
 
