@@ -76,3 +76,14 @@ directory, because that particular preprocessor define is set even if you tell g
 use -m32 exclusively. For you, it might be different. This is the magic of automated
 build pipelines.
 
+You may also need to turn off leak checking. ASan outputs leaked memory detection as
+an error, which leads to AFL interpreting it as a crash. In this particular executable,
+leaked memory is not a concern. To do so, run the following in your shell:
+```
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:symbolize=0
+```
+
+
+
+
+
