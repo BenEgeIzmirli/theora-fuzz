@@ -1,0 +1,27 @@
+start_time        : 1528824714
+last_update       : 1529388514
+fuzzer_pid        : 25488
+cycles_done       : 2
+execs_done        : 75899223
+execs_per_sec     : 57.81
+paths_total       : 2254
+paths_favored     : 130
+paths_found       : 65
+paths_imported    : 372
+max_depth         : 4
+cur_path          : 1046
+pending_favs      : 5
+pending_total     : 2053
+variable_paths    : 0
+stability         : 100.00%
+bitmap_cvg        : 4.92%
+unique_crashes    : 8
+unique_hangs      : 228
+last_path         : 1529382418
+last_crash        : 1529332966
+last_hang         : 1529382420
+execs_since_crash : 7312107
+exec_timeout      : 60
+afl_banner        : fuzzer017
+afl_version       : 2.36b
+command_line      : afl-fuzz -i- -o sync_dir -M fuzzer017 -m 100MB /home/benegegalaxy/afl/parse/theora/examples/.libs/dump_video @@
