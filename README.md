@@ -61,5 +61,18 @@ To start fuzzing the dump\_video example theora decoder program on a new cloud V
 10. Wait for a hot sec, then use `afl-whatsup sync_dir` to check up on the fuzzing
     progress. You can use the `screen -r` command to watch the AFL status screen.
 
+### Compiling with ASan
 
+To compile with ASan, we need to compile in 32 bit mode. Using just\_use\_afl-gcc\_already,
+insert the -m32 flag into the /usr/bin/gcc shell script. Then, because of the insane
+chain of meta-languages that compile into other meta-languages that compile into other
+meta-languages that compile into other meta-languages that compile into Makefiles that
+recursively call each other with references to mysterious environment variables, we need
+to go modify the source code where appropriate to ensure that the resultant executable does
+not have any x86-64 specific dependencies.
+
+For me, this consisted of doing a `sed -i 's/defined(OC_X86_64_ASM)/0/'` in the lib/x86
+directory, because that particular preprocessor define is set even if you tell gcc to
+use -m32 exclusively. For you, it might be different. This is the magic of automated
+build pipelines.
 
